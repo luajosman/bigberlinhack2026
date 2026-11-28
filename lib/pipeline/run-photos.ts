@@ -90,7 +90,8 @@ export function photoQualityResults(checklist: ItemSpec[], observations: Record<
   const rules: { match: RegExp; bad: (o: PhotoObservation) => boolean }[] = [
     { match: /reflection/i, bad: (o) => o.quality.reflection },
     { match: /brightness|dark|exposure/i, bad: (o) => o.quality.dark },
-    { match: /finger|shadow|object/i, bad: (o) => o.quality.finger || o.quality.partial },
+    // a cropped subject is not an object in the picture; it shows up in the notes instead
+    { match: /finger|shadow|object/i, bad: (o) => o.quality.finger },
     { match: /sharp|blur|focus/i, bad: (o) => o.quality.blurry },
   ];
 
