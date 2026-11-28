@@ -29,7 +29,7 @@ Site Visit Copilot takes the unsorted photos and the meeting transcript (or the 
 | 3. Gaps and conflicts get fixed | Review each answer (accept / edit / follow up), resolve conflicts, add the missing photo; the checklist and flags update in seconds |
 | 4. How you know it works | `/eval`: test visits with expected results, a 48-photo benchmark, known failures |
 
-**Demo visit "Keller residence"** (transcript 1 + 10 challenge photos) shows the classics: a corrugated fibre cement garage roof (possible asbestos, high), an old meter cabinet with a wooden board and screw-in fuses (high), a consultant correcting the homeowner on the tile type, and a service connection box photographed closed. Uploading the open box photo during the demo lets Gemini read "3 x 35 A" and clears the main-fuse flag in about 6 seconds.
+**Demo visit "Keller residence"** (transcript 1 + 10 challenge photos) shows the classics: a corrugated fibre cement garage roof (possible asbestos, high), an old meter cabinet with a wooden board and screw-in fuses (high), a consultant correcting the homeowner on the tile type, and a service connection box photographed closed. Uploading the open box photo during the demo lets Gemini read "3 x 35 A" and clears the main-fuse flag in about 10 seconds. A fresh run of this visit takes about 3 minutes, so run it once before presenting; afterwards it opens instantly from cache.
 
 ### Screenshots
 
@@ -71,7 +71,7 @@ edit / new photo / voice note ─► incremental update of only what changed
 
 Model choices were made on evidence: `scripts/compare-models.ts` and `scripts/compare-claims.ts` ran the candidates on real challenge data. Neon with low thinking reads a 300-segment conversation in 47 s instead of 143 s with the same key answers.
 
-**Speed.** A new visit takes about a minute end to end; every model call is cached by its exact input, so re-runs and the demo are instant. An edit recomputes the flags immediately, a new photo updates slots and flags in about 6 s, a voice note in about 8 s.
+**Speed.** A new visit takes about 3 minutes end to end: the Keller visit (10 photos, a conversation of 324 segments) took 2 min 45 s from upload to filled checklist, research included, with nothing cached. Every model call is cached by its exact input, so re-runs and the demo are instant. An edit recomputes the flags immediately, a new photo updates slots and flags in about 10 s, a voice note in about 8 s.
 
 ### Design principles
 
