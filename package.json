@@ -13,7 +13,8 @@
     "smoke:photo": "tsx scripts/smoke-photo.ts",
     "test": "tsx --test \"lib/**/*.test.ts\"",
     "visit:create": "tsx scripts/create-visit.ts",
-    "checklist:inspect": "tsx scripts/inspect-checklist.ts"
+    "checklist:inspect": "tsx scripts/inspect-checklist.ts",
+    "eval": "tsx scripts/eval.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.128",
