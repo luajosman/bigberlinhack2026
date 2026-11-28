@@ -13,6 +13,7 @@ import { PhotoModal } from "./photos/PhotoModal";
 import { PhotosView } from "./photos/PhotosView";
 import type { UiPhoto } from "./photos/PhotoView";
 import { FlagsPanel, type FlagState } from "./rail/FlagsPanel";
+import { ResearchPanel } from "./rail/ResearchPanel";
 import { TranscriptPanel, type SegmentMarker } from "./rail/TranscriptPanel";
 import { ReviewBar, type ReviewCounts } from "./ReviewBar";
 import { RunProgress, type RunStage, type RunState } from "./RunProgress";
@@ -58,7 +59,8 @@ export function Workspace({
   const [selectedId, setSelectedId] = useState<string>(
     () => fillable.find((i) => initialVisit.results[i.id]?.status === "conflict")?.id ?? fillable[0]?.id,
   );
-  const [rightTab, setRightTab] = useState<"flags" | "transcript">("flags");
+  const [rightTab, setRightTab] = useState<"flags" | "research" | "transcript">("flags");
+  const [researching, setResearching] = useState(false);
   const [highlightSeg, setHighlightSeg] = useState<string | null>(null);
   const [activeFlagId, setActiveFlagId] = useState<string | null>(null);
   const [modal, setModal] = useState<{ photoId: string; factKey?: string } | null>(null);
@@ -334,6 +336,22 @@ export function Workspace({
     if (f.itemIds[0]) selectItem(f.itemIds[0]);
   };
 
+  const runResearch = async (location: string) => {
+    setResearching(true);
+    try {
+      const res = await fetch(`${apiBase}/research`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ location }) });
+      const out = (await res.json()) as { research?: Visit["research"]; flags?: Flag[]; error?: string };
+      if (!res.ok || !out.research || !out.flags) throw new Error(out.error ?? res.statusText);
+      setVisit((prev) => ({ ...prev, research: out.research }));
+      applyServerFlags(out.flags);
+      showToast(`Research updated · ${out.research.topics.filter((t) => t.points.length > 0).length} topics`);
+    } catch (err) {
+      showToast((err as Error).message || "Research failed", 5000);
+    } finally {
+      setResearching(false);
+    }
+  };
+
   const showSegment = (segmentId: string) => {
     setRightTab("transcript");
     setHighlightSeg(segmentId);
@@ -465,6 +483,7 @@ export function Workspace({
               onChange={setRightTab}
               options={[
                 { value: "flags", label: "Flags", count: openFlags.length, countTone: "alert" },
+                { value: "research", label: "Research", count: visit.research?.topics.filter((t) => t.points.length > 0).length || undefined },
                 { value: "transcript", label: "Transcript", count: markerCount || undefined },
               ]}
             />
@@ -472,6 +491,16 @@ export function Workspace({
           <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
             {rightTab === "flags" ? (
               <FlagsPanel flags={allFlags} stateOf={stateOf} activeFlagId={activeFlagId} onSelect={selectFlag} onAcknowledge={acknowledge} />
+            ) : rightTab === "research" ? (
+              <ResearchPanel
+                research={visit.research}
+                flags={openFlags}
+                enabled={persisted}
+                running={researching}
+                onRun={(loc) => void runResearch(loc)}
+                onSelectFlag={selectFlag}
+                onShowSegment={showSegment}
+              />
             ) : (
               <TranscriptPanel
                 sources={visit.sources}

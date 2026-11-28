@@ -105,6 +105,19 @@ function FlagRow({ flag, active, onSelect, onAcknowledge }: { flag: Flag; active
       </button>
       {flag.suggestedAction && <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600">{flag.suggestedAction}</p>}
 
+      {flag.research && flag.research.points.length > 0 && (
+        <div className="mt-2 rounded-lg border border-zinc-200 bg-white px-3 py-2">
+          <p className="text-xs font-medium text-zinc-500">Why it matters · web research</p>
+          <ul className="mt-1 space-y-1">
+            {flag.research.points.map((p, i) => (
+              <li key={i} className="text-[13px] leading-relaxed text-zinc-600">
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {flag.sources && flag.sources.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
           {flag.sources.map((s) => (

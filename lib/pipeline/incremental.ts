@@ -4,6 +4,10 @@ import path from "node:path";
 import { flush, track } from "@/lib/analytics/clickhouse";
 import { computeHidden } from "@/lib/checklist/conditions";
 import { ingestPhoto, nextPhotoId } from "@/lib/photos/ingest";
+import { attachResearch } from "@/lib/research/attach";
+import { runResearch } from "@/lib/research/brief";
+import { tavilyEnabled } from "@/lib/research/tavily";
+import { cleanLocation } from "@/lib/research/topics";
 import { loadVisit, saveVisit, visitDir } from "@/lib/store";
 import { isEmptyValue } from "@/lib/ui/meta";
 import type { Flag, ItemResult, ItemSpec, ItemValue, Visit } from "@/lib/types";
@@ -35,7 +39,8 @@ export function recomputeFlags(visit: Visit, checklist: ItemSpec[]): Flag[] {
   const covered = new Set(rules.filter((f) => f.kind === "missing").flatMap((f) => f.itemIds));
   const review = visit.flags.filter((f) => f.origin === "review");
   const order = { high: 0, medium: 1, low: 2 } as const;
-  return [...rules, ...coverageFlags(ctx, covered), ...review].sort((a, b) => order[a.level] - order[b.level]);
+  const flags = [...rules, ...coverageFlags(ctx, covered), ...review].sort((a, b) => order[a.level] - order[b.level]);
+  return attachResearch(flags, visit.research);
 }
 
 export type EditAction = { action: "set"; value: ItemValue } | { action: "confirm" } | { action: "revert" };
@@ -120,6 +125,23 @@ export async function setFlagAcknowledged(visitId: string, flagId: string, ackno
     track("user_actions", { visit_id: visitId, user, action: acknowledged ? "flag_acknowledged" : "flag_reopened", item_id: "", details: JSON.stringify({ flagId }) });
     void flush();
     return { acknowledgedFlagIds: visit.acknowledgedFlagIds };
+  });
+}
+
+/** Re-runs the planner research, e.g. after the consultant entered the postcode. Searches are cached. */
+export async function refreshResearch(visitId: string, rawLocation: string | undefined, user = "consultant") {
+  if (!tavilyEnabled()) throw new HttpError(503, "Tavily is not configured: set TAVILY_API_KEY in .env.local");
+  return withVisitLock(visitId, async () => {
+    const data = await loadVisit(visitId);
+    if (!data) throw new HttpError(404, "visit not found");
+    const { visit, checklist } = data;
+    const location = cleanLocation(rawLocation);
+    visit.research = await runResearch({ flags: visit.flags, sources: visit.sources, location, ctx: { visitId, runId: randomUUID() } });
+    visit.flags = recomputeFlags(visit, checklist);
+    await saveVisit(visit);
+    track("user_actions", { visit_id: visitId, user, action: "research_refreshed", item_id: "", details: JSON.stringify({ location: !!location, topics: visit.research.topics.length }) });
+    void flush();
+    return { research: visit.research, flags: visit.flags };
   });
 }
 

@@ -227,9 +227,49 @@ export const Flag = z.object({
   suggestedAction: z.string().optional(),
   askHomeowner: z.string().optional(),
   sources: z.array(z.object({ title: z.string(), url: z.string(), snippet: z.string().optional() })).optional(),
+  /** planner research (Tavily) attached to this flag: cited points on why it matters */
+  research: z.object({ topicId: z.string(), points: z.array(z.string()) }).optional(),
   origin: z.enum(["rule", "coverage", "review", "fuse"]),
 });
 export type Flag = z.infer<typeof Flag>;
+
+/** A web source found by the research step. `id` is the topic-local citation id ("S1"). */
+export const ResearchSource = z.object({ id: z.string(), title: z.string(), url: z.string(), snippet: z.string().optional() });
+export type ResearchSource = z.infer<typeof ResearchSource>;
+
+/** A conversation statement about rules, amounts or requirements, checked against the web sources. */
+export const ResearchCheck = z.object({
+  sourceId: z.string(),
+  segmentId: z.string(),
+  quote: z.string(),
+  /** role of who said it (consultant, homeowner, …) when known */
+  speaker: z.string().optional(),
+  /** incomplete = right, but the sources add something the planner should know */
+  verdict: z.enum(["supported", "incomplete", "contradicted", "unclear"]),
+  note: z.string(),
+  sourceIds: z.array(z.string()),
+});
+export type ResearchCheck = z.infer<typeof ResearchCheck>;
+
+export const ResearchTopic = z.object({
+  id: z.string(),
+  title: z.string(),
+  query: z.string(),
+  flagIds: z.array(z.string()),
+  points: z.array(z.object({ text: z.string(), sourceIds: z.array(z.string()) })),
+  checks: z.array(ResearchCheck),
+  sources: z.array(ResearchSource),
+  error: z.string().optional(),
+});
+export type ResearchTopic = z.infer<typeof ResearchTopic>;
+
+export const Research = z.object({
+  /** postcode or town the consultant entered; never a street address */
+  location: z.string().optional(),
+  topics: z.array(ResearchTopic),
+  updatedAt: z.string(),
+});
+export type Research = z.infer<typeof Research>;
 
 export const Visit = z.object({
   id: z.string(),
@@ -245,6 +285,8 @@ export const Visit = z.object({
   flags: z.array(Flag),
   /** flags the consultant has seen and accepted; they stay in the export for the planner */
   acknowledgedFlagIds: z.array(z.string()).optional(),
+  /** planner research brief from the web (Tavily), cited per point */
+  research: Research.optional(),
   lastRunId: z.string().optional(),
 });
 export type Visit = z.infer<typeof Visit>;

@@ -40,6 +40,7 @@ transcript / voice ► 2 Read conversation ────────► speaker r
                      3 Cross-check (per section) ─► answer + status + evidence + confidence
                      4 Validate (code) ──────────► drop anything unsupported
                      5 Flags (rules + coverage + AI review) ─► missing · conflict · overlooked · quality
+                     6 Research (Tavily, optional) ─► cited rules, limits, subsidies; statements fact-checked
 edit / new photo / voice note ─► incremental update of only what changed
 ```
 
@@ -51,6 +52,7 @@ edit / new photo / voice note ─► incremental update of only what changed
 | 3 Cross-check | One call per checklist section with numbered evidence only. Photo vs. conversation disagreement → **conflict** with both sides; a consultant's measurement beats a homeowner's estimate; things that co-exist are all ticked | Neon, low thinking |
 | 4 Validate | Evidence ids must resolve to real photos/quotes, values must be legal options, uncited answers become *needs review*. "No evidence, no answer" is enforced here, not just requested in a prompt | code |
 | 5 Flags | **Domain rules as code** (asbestos, outdated meter cabinet, main fuse unknown/unreadable, no hot water tank, heat pump close to neighbours, narrow passage, existing systems, shading, listed building, EV, weak photos) → **coverage** (conflicts, missing photos with shot instructions, missing answers with questions for the homeowner) → a bounded **AI review** (max 5, must cite evidence) | code + Neon |
+| 6 Research | Code picks the topics the visit raises (asbestos roof, meter cabinet, main fuse, heat pump noise, listed building, wallbox; § 14a grid fees and subsidy when the conversation mentions them; the grid operator once a postcode is entered). One Tavily search per topic (German sources, cached). Gemini writes up to 3 planning points per topic and checks what was said in the conversation against the sources ("for the subsidy I need an energy consultant"). Points and checks without a real source are dropped in code. Shown as "why it matters" on the flag and in a Research tab; skipped without a key, never blocks the run | Tavily + Neon, low thinking |
 
 Model choices were made on evidence: `scripts/compare-models.ts` and `scripts/compare-claims.ts` ran the candidates on real challenge data. Neon with low thinking reads a 300-segment conversation in 47 s instead of 143 s with the same key answers.
 
@@ -119,7 +121,7 @@ Test visits: *surprises* (asbestos, old meter cabinet), *conflicts* (photo vs. h
 | **Gradium** | Live voice copilot: browser streams 24 kHz PCM straight to Gradium STT with a single-use token; VAD ends the turn; the next question is spoken with Gradium TTS | built; needs `GRADIUM_API_KEY` (text mode without it) |
 | **Vonage** | Two-factor sign-in: password + Verify v2 code (SMS, voice-call fallback); step-limited and rate-limited | built; needs a Vonage application (dev mode without it) |
 | **ClickHouse** | Event store for every model call, answer, flag, edit, sign-in and eval metric; `/insights` with SQL over it (latency quantiles per stage, latest answer per field, what consultants miss most across visits, access audit) | built; local JSONL fallback until a service is configured |
-| **Tavily** | Cited background for the high-stakes flags | planned |
+| **Tavily** | Planner research brief: one search per topic the visit raises (Germany-boosted, advanced depth, cached by request), turned into cited planning points on the flags and a fact-check of what was said about rules, amounts and subsidies. Only a postcode or town is ever sent, never names or addresses | built; needs `TAVILY_API_KEY` (skipped without it) |
 | **Aikido** | Security scanning of this repository | planned |
 
 ---
@@ -189,13 +191,14 @@ Customer photos and conversations are personal data.
 
 ```
 app/                 pages (start, visits/[id], visits/[id]/live, eval, insights, login, verify) and API routes
-components/          workspace (checklist, photos, flags, transcript, review bar), live copilot, auth
+components/          workspace (checklist, photos, flags, research, transcript, review bar), live copilot, auth
 lib/checklist/       stage 0: Reonic schema, compiler, conditions
 lib/pipeline/        stages 1–5, incremental updates, live voice
 lib/llm/gemini.ts    the single Gemini client: structured output, cache, retries, tracing
 lib/analytics/       ClickHouse events and insights
 lib/auth/            sessions, Vonage Verify, rate limits
 lib/voice/           Gradium STT/TTS
+lib/research/        Tavily planner research: topics, cached search, cited brief, attach to flags
 lib/eval/            scoring for the eval
 eval/                photo labels, test cases with expected results, results
 scripts/             CLI: create/run visits, eval, model comparisons, setup
