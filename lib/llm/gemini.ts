@@ -18,8 +18,8 @@ export type ModelTier = "vision" | "reasoning";
 
 export function modelId(tier: ModelTier): string {
   return tier === "vision"
-    ? (process.env.GEMINI_VISION_MODEL ?? "gemini-2.5-flash")
-    : (process.env.GEMINI_REASONING_MODEL ?? "gemini-2.5-pro");
+    ? (process.env.GEMINI_VISION_MODEL ?? "gemini-4-hydrogen")
+    : (process.env.GEMINI_REASONING_MODEL ?? "gemini-4-neon");
 }
 
 const g = globalThis as unknown as { __geminiLimit?: ReturnType<typeof pLimit> };
