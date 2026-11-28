@@ -1,21 +1,17 @@
-import { ChevronLeft, Download, LoaderCircle, RefreshCw } from "lucide-react";
+import { ChevronLeft, LoaderCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import type { ItemStatus } from "@/lib/types";
-import { STATUS_META } from "@/lib/ui/meta";
 
 export type WorkspaceView = "checklist" | "photos";
 
+/** Review progress and the export live in the ReviewBar at the bottom of the workspace. */
 export function WorkspaceHeader({
   title,
   date,
   view,
   onViewChange,
   photoAlerts,
-  counts,
-  total,
-  onExport,
   onRun,
   running = false,
 }: {
@@ -25,19 +21,10 @@ export function WorkspaceHeader({
   onViewChange: (view: WorkspaceView) => void;
   /** photos that are unassigned or have quality issues */
   photoAlerts: number;
-  counts: Record<ItemStatus, number>;
-  total: number;
-  onExport: () => void;
   /** re-run the whole pipeline (stored visits only) */
   onRun?: () => void;
   running?: boolean;
 }) {
-  const done = counts.filled;
-  const breakdown = (["filled", "conflict", "needs_human", "missing"] as ItemStatus[])
-    .filter((s) => counts[s])
-    .map((s) => `${counts[s]} ${STATUS_META[s].label.toLowerCase()}`)
-    .join(" · ");
-
   const viewSwitch = (stretch: boolean) => (
     <SegmentedControl
       label="View"
@@ -71,25 +58,13 @@ export function WorkspaceHeader({
 
         <div className="hidden sm:block">{viewSwitch(false)}</div>
 
-        <div className="flex items-center justify-end gap-5 sm:flex-1">
-          <div className="hidden items-center gap-2.5 md:flex" title={breakdown}>
-            <span className="text-[13px] tabular-nums text-zinc-500">
-              <span className="font-medium text-ink">{done}</span> / {total} complete
-            </span>
-            <span className="h-1 w-20 overflow-hidden rounded-full bg-zinc-200">
-              <span className="block h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${(done / total) * 100}%` }} />
-            </span>
-          </div>
+        <div className="flex min-w-8 items-center justify-end gap-5 sm:flex-1">
           {onRun && (
             <Button variant="secondary" size="sm" onClick={onRun} disabled={running} aria-label="Run the pipeline again">
               {running ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
               <span className="hidden sm:inline">{running ? "Running…" : "Run again"}</span>
             </Button>
           )}
-          <Button size="sm" onClick={onExport} aria-label="Export checklist as JSON">
-            <Download />
-            <span className="hidden sm:inline">Export</span>
-          </Button>
         </div>
       </div>
       {/* On phones the view switch gets its own full-width row. */}

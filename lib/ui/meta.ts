@@ -13,7 +13,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import type { ItemStatus } from "@/lib/types";
+import type { ItemResult, ItemSpec, ItemStatus } from "@/lib/types";
 
 /** Status is carried by icon shape first, colour second. */
 export const STATUS_META: Record<ItemStatus, { label: string; icon: LucideIcon; text: string; dot: string }> = {
@@ -88,3 +88,27 @@ export function shortSegmentTitle(title: string): string {
 export function isEmptyValue(v: unknown): boolean {
   return v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
 }
+
+/**
+ * Where an answer stands in the human review:
+ * - accepted: a person set or accepted it (origin "user"); re-runs never overwrite it
+ * - suggested: the pipeline filled it, nobody has looked at it yet
+ * - open: no answer yet, or sources disagree, or it needs a human
+ */
+export type ReviewState = "accepted" | "suggested" | "open";
+
+export function reviewStateOf(result?: ItemResult): ReviewState {
+  if (!result || result.status !== "filled" || isEmptyValue(result.value)) return "open";
+  return result.origin === "user" ? "accepted" : "suggested";
+}
+
+/** Items a person reviews. Signatures happen on site and can't be filled here. */
+export function isReviewable(item: ItemSpec): boolean {
+  return item.type !== "title" && item.type !== "description" && item.type !== "signature";
+}
+
+export const REVIEW_LABEL: Record<ReviewState, string> = {
+  accepted: "Accepted",
+  suggested: "AI suggestion",
+  open: "Open",
+};

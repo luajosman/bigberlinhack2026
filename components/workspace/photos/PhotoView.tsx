@@ -3,7 +3,13 @@ import { SUBJECT_META, cx } from "@/lib/ui/meta";
 
 export type UiPhoto = Photo & { url?: string; subject?: string };
 
-export type BoxOverlay = { box: Box; label?: string; active?: boolean };
+export type BoxOverlay = {
+  box: Box;
+  label?: string;
+  active?: boolean;
+  /** source number shown on the box, matching the numbered source list */
+  marker?: number;
+};
 
 /**
  * A photo with optional bounding-box overlays (Gemini [ymin, xmin, ymax, xmax] in 0..1000).
@@ -63,15 +69,24 @@ export function PhotoView({
             width: `${(b.box[3] - b.box[1]) / 10}%`,
           }}
         >
-          {b.label && !compact && (labels === "all" || b.active) && (
+          {b.label && !compact && (labels === "all" || b.active) ? (
             <span
               className={cx(
-                "absolute -top-px left-[-2px] -translate-y-full whitespace-nowrap rounded-t px-1.5 py-0.5 text-[10px] font-medium text-white",
+                "absolute -top-px left-[-2px] flex -translate-y-full items-center gap-1 whitespace-nowrap rounded-t px-1.5 py-0.5 text-[10px] font-medium text-white",
                 b.active ? "bg-accent-500" : "bg-ink/80",
               )}
             >
+              {b.marker !== undefined && (
+                <span className="flex size-3.5 items-center justify-center rounded-full bg-white text-[9px] font-semibold text-accent-600">{b.marker}</span>
+              )}
               {b.label}
             </span>
+          ) : (
+            b.marker !== undefined && (
+              <span className="absolute left-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-accent-500 text-[10px] font-semibold text-white">
+                {b.marker}
+              </span>
+            )
           )}
         </div>
       ))}

@@ -1,30 +1,34 @@
-import { ChevronRight, Pencil } from "lucide-react";
+import { ChevronRight, Flag as FlagIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusIcon } from "@/components/ui/StatusIcon";
 import type { BlockGroup } from "@/lib/checklist/structure";
 import type { ItemResult, ItemSpec } from "@/lib/types";
-import { cx, isEmptyValue, shortSegmentTitle } from "@/lib/ui/meta";
+import { cx, isEmptyValue, isReviewable, reviewStateOf, shortSegmentTitle } from "@/lib/ui/meta";
 
-type Filter = "all" | "attention";
+type Filter = "all" | "review";
 
 export function ChecklistNav({
   blocks,
   results,
   selectedId,
   onSelect,
+  followUps,
 }: {
   blocks: BlockGroup[];
   results: Record<string, ItemResult>;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** items marked for a follow-up with the homeowner */
+  followUps: ReadonlySet<string>;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
-  const needsAttention = (item: ItemSpec) => results[item.id]?.status !== "filled";
-  const visible = (items: ItemSpec[]) => (filter === "all" ? items : items.filter(needsAttention));
-  const attentionCount = blocks.flatMap((b) => b.segments.flatMap((s) => s.items)).filter(needsAttention).length;
+  /** everything a person still has to look at: AI suggestions and open answers */
+  const toReview = (item: ItemSpec) => isReviewable(item) && reviewStateOf(results[item.id]) !== "accepted";
+  const visible = (items: ItemSpec[]) => (filter === "all" ? items : items.filter(toReview));
+  const reviewCount = blocks.flatMap((b) => b.segments.flatMap((s) => s.items)).filter(toReview).length;
 
   return (
     <div className="flex h-full flex-col">
@@ -36,14 +40,14 @@ export function ChecklistNav({
           onChange={setFilter}
           options={[
             { value: "all", label: "All" },
-            { value: "attention", label: "Needs attention", count: attentionCount, countTone: "alert" },
+            { value: "review", label: "To review", count: reviewCount, countTone: "alert" },
           ]}
         />
       </div>
 
       <nav className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 pb-6">
-        {filter === "attention" && attentionCount === 0 && (
-          <p className="px-3 py-8 text-center text-sm text-zinc-500">Every item is filled.</p>
+        {filter === "review" && reviewCount === 0 && (
+          <p className="px-3 py-8 text-center text-sm text-zinc-500">Every answer is accepted.</p>
         )}
         {blocks.map((block) => {
           if (block.segments.every((s) => visible(s.items).length === 0)) return null;
@@ -53,7 +57,8 @@ export function ChecklistNav({
               {block.segments.map((seg) => {
                 const items = visible(seg.items);
                 if (items.length === 0) return null;
-                const done = seg.items.filter((i) => results[i.id]?.status === "filled").length;
+                const reviewable = seg.items.filter(isReviewable);
+                const done = reviewable.filter((i) => reviewStateOf(results[i.id]) === "accepted").length;
                 const open = !collapsed[seg.id];
                 return (
                   <div key={seg.id}>
@@ -65,9 +70,11 @@ export function ChecklistNav({
                     >
                       <ChevronRight className={cx("size-3.5 shrink-0 text-zinc-400 transition-transform", open && "rotate-90")} />
                       <span className="flex-1 truncate">{shortSegmentTitle(seg.title)}</span>
-                      <span className="text-xs tabular-nums text-zinc-400">
-                        {done}/{seg.items.length}
-                      </span>
+                      {reviewable.length > 0 && (
+                        <span className="text-xs tabular-nums text-zinc-400" title={`${done} of ${reviewable.length} accepted`}>
+                          {done}/{reviewable.length}
+                        </span>
+                      )}
                     </button>
                     {open && (
                       <ul className="mb-1 mt-px space-y-px pl-3">
@@ -77,6 +84,7 @@ export function ChecklistNav({
                             item={item}
                             result={results[item.id]}
                             selected={item.id === selectedId}
+                            followUp={followUps.has(item.id)}
                             onClick={() => onSelect(item.id)}
                           />
                         ))}
@@ -93,7 +101,19 @@ export function ChecklistNav({
   );
 }
 
-function NavItem({ item, result, selected, onClick }: { item: ItemSpec; result?: ItemResult; selected: boolean; onClick: () => void }) {
+function NavItem({
+  item,
+  result,
+  selected,
+  followUp,
+  onClick,
+}: {
+  item: ItemSpec;
+  result?: ItemResult;
+  selected: boolean;
+  followUp: boolean;
+  onClick: () => void;
+}) {
   const ref = useRef<HTMLButtonElement>(null);
   // keep the selection in view when it changes from elsewhere (flags, "Go to item")
   useEffect(() => {
@@ -112,12 +132,12 @@ function NavItem({ item, result, selected, onClick }: { item: ItemSpec; result?:
           selected ? "bg-zinc-200/60" : "hover:bg-zinc-100",
         )}
       >
-        <StatusIcon status={result?.status ?? "missing"} className="mt-px" />
+        <StatusIcon status={result?.status ?? "missing"} accepted={reviewStateOf(result) === "accepted"} className="mt-px" />
         <span className="min-w-0 flex-1">
           <span className={cx("block truncate text-[13px]", selected ? "font-medium text-ink" : "text-zinc-700")}>{item.label}</span>
           <span className="block truncate text-xs text-zinc-400">{preview(item, result)}</span>
         </span>
-        {result?.origin === "user" && <Pencil className="mt-1 size-3 shrink-0 text-zinc-400" aria-label="Edited by you" />}
+        {followUp && <FlagIcon className="mt-1 size-3 shrink-0 text-accent-500" aria-label="Marked for follow-up" />}
       </button>
     </li>
   );

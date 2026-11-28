@@ -22,7 +22,7 @@ const STEPS: { stage: RunStage; label: string; sub: string }[] = [
 export function RunProgress({ run, onClose }: { run: RunState; onClose: () => void }) {
   const finished = !run.running;
   return (
-    <div role="status" aria-live="polite" className="fixed bottom-6 right-6 z-40 w-[340px] rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl">
+    <div role="status" aria-live="polite" className="fixed bottom-20 right-6 z-40 w-[340px] rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl">
       <div className="flex items-center justify-between">
         <div className="text-sm font-medium text-ink">
           {run.error ? "Run failed" : finished ? `Checklist filled in ${run.seconds?.toFixed(0) ?? "?"} s` : "Filling the checklist…"}

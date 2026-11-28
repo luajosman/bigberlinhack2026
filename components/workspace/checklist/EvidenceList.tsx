@@ -1,11 +1,30 @@
 import { ArrowRight } from "lucide-react";
 import type { Evidence } from "@/lib/types";
-import { formatTime, humanizeKey } from "@/lib/ui/meta";
+import { cx, formatTime, humanizeKey } from "@/lib/ui/meta";
 import { PhotoView } from "../photos/PhotoView";
 import type { ItemDetailProps } from "./ItemDetail";
 
+/** DOM id of a numbered source row, so the transcript can scroll to it. */
+export const evidenceDomId = (n: number) => `source-${n}`;
+
+/** Numbered source marker; the same number appears on the photo box and in the transcript. */
+export function SourceMarker({ n, active = false, className }: { n: number; active?: boolean; className?: string }) {
+  return (
+    <span
+      aria-label={`Source ${n}`}
+      className={cx(
+        "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums transition-colors",
+        active ? "bg-accent-500 text-white" : "bg-accent-100 text-accent-700",
+        className,
+      )}
+    >
+      {n}
+    </span>
+  );
+}
+
 export function EvidenceList(props: ItemDetailProps) {
-  const { item, result } = props;
+  const { item, result, activeEvidence, onHoverEvidence } = props;
 
   if (!result || result.evidence.length === 0) {
     return (
@@ -18,17 +37,36 @@ export function EvidenceList(props: ItemDetailProps) {
   }
 
   return (
-    <ul className="mt-3 divide-y divide-zinc-100 border-y border-zinc-100">
-      {result.evidence.map((ev, i) => (
-        <li key={i}>
-          <EvidenceRow evidence={ev} {...props} />
-        </li>
-      ))}
+    <ul className="mt-3 divide-y divide-zinc-100 border-y border-zinc-100" onMouseLeave={() => onHoverEvidence(null)}>
+      {result.evidence.map((ev, i) => {
+        const n = i + 1;
+        return (
+          <li
+            key={i}
+            id={evidenceDomId(n)}
+            onMouseEnter={() => onHoverEvidence(n)}
+            className={cx("-mx-3 flex scroll-mt-24 gap-3 rounded-lg px-3 transition-colors", activeEvidence === n && "bg-accent-50/70")}
+          >
+            <SourceMarker n={n} active={activeEvidence === n} className="mt-4" />
+            <div className="min-w-0 flex-1">
+              <EvidenceRow evidence={ev} n={n} {...props} />
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-function EvidenceRow({ evidence, photos, observations, sources, onOpenPhoto, onShowSegment }: { evidence: Evidence } & ItemDetailProps) {
+function EvidenceRow({
+  evidence,
+  n,
+  photos,
+  observations,
+  sources,
+  onOpenPhoto,
+  onShowSegment,
+}: { evidence: Evidence; n: number } & ItemDetailProps) {
   if (evidence.type === "photo") {
     const photo = photos.find((p) => p.id === evidence.photoId);
     const obs = observations[evidence.photoId];
@@ -42,7 +80,7 @@ function EvidenceRow({ evidence, photos, observations, sources, onOpenPhoto, onS
           photo={photo}
           observation={obs}
           className="w-28 shrink-0 ring-1 ring-zinc-200 transition group-hover:ring-zinc-400 sm:w-40"
-          boxes={evidence.box ? [{ box: evidence.box, label: fact?.value ?? evidence.factKey, active: true }] : []}
+          boxes={evidence.box ? [{ box: evidence.box, label: fact?.value ?? evidence.factKey, active: true, marker: n }] : []}
         />
         <div className="min-w-0 flex-1">
           <div className="text-xs text-zinc-400">Photo · {photo.originalName}</div>
