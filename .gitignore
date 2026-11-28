@@ -46,3 +46,7 @@ next-env.d.ts
 /data/cache/
 /data/events/
 !.env.example
+
+# Vonage application private key and similar secrets
+*.key
+private.key

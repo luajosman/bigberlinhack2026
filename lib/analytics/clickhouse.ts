@@ -38,7 +38,7 @@ function client(): ClickHouseClient | null {
         username: process.env.CLICKHOUSE_USER ?? "default",
         password: process.env.CLICKHOUSE_PASSWORD ?? "",
         database: process.env.CLICKHOUSE_DATABASE ?? "site_visit",
-        clickhouse_settings: { date_time_input_format: "best_effort" },
+        clickhouse_settings: { date_time_input_format: "best_effort", input_format_skip_unknown_fields: 1 },
       })
     : null;
   return g.__chClient;
