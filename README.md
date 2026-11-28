@@ -6,6 +6,10 @@ Built for the Reonic track at Big Berlin Hack 2026. After visiting a home, an in
 
 Site Visit Copilot takes the unsorted photos and the meeting transcript (or the consultant's voice, live on site), fills the checklist, shows where every answer comes from, and flags the gaps.
 
+![Workspace of the Keller residence test visit: checklist on the left, an answer with its sources in the middle, flags on the right](docs/screenshots/workspace.jpg)
+
+*The Keller residence test visit. Left: the checklist. Middle: one answer with its sources, a consultant quote and the meter cabinet photo with the box where Gemini found the evidence. Right: the flags, led by the possible asbestos roof and the outdated meter cabinet.*
+
 | Reonic's criterion | Where to look |
 |---|---|
 | Technical depth | [How it works](#how-it-works): six stages, two of them pure code · [How we know it works](#how-we-know-it-works): eval with expected results, 13 unit tests |
@@ -26,6 +30,17 @@ Site Visit Copilot takes the unsorted photos and the meeting transcript (or the 
 | 4. How you know it works | `/eval`: test visits with expected results, a 48-photo benchmark, known failures |
 
 **Demo visit "Keller residence"** (transcript 1 + 10 challenge photos) shows the classics: a corrugated fibre cement garage roof (possible asbestos, high), an old meter cabinet with a wooden board and screw-in fuses (high), a consultant correcting the homeowner on the tile type, and a service connection box photographed closed. Uploading the open box photo during the demo lets Gemini read "3 x 35 A" and clears the main-fuse flag in about 6 seconds.
+
+### Screenshots
+
+| | |
+|---|---|
+| ![Tile type marked as a conflict, with photo and homeowner evidence](docs/screenshots/conflict.jpg) | ![Photo detail with the facts Gemini read and their bounding boxes](docs/screenshots/photo-detail.jpg) |
+| **Conflicts stay visible.** The homeowner says clay pantiles, three photos show concrete Frankfurt pan tiles. The field is marked as a conflict, both sides are cited, and the note says how to settle it. | **Facts with bounding boxes.** Every fact read from a photo, with the box where the model found it and a confidence. What the photo does *not* show is listed too. |
+| ![Roof pitch answer with the consultant's quote highlighted in the transcript](docs/screenshots/transcript.jpg) | ![Photos sorted into checklist slots with quality issues marked](docs/screenshots/photos.jpg) |
+| **Quotes you can check.** The consultant's drone measurement (28°) replaces their earlier estimate. The quote is highlighted in the transcript with speaker and time. | **Photos sorted into slots.** Quality problems such as blurry or cut-off photos are marked on the photo itself. |
+
+All screenshots show test visits built from the AI-generated challenge data, run through the full pipeline.
 
 ---
 
@@ -94,6 +109,8 @@ We have not yet measured time saved with real consultants (see [Known limitation
 ## How we know it works
 
 `npm run eval` creates four test visits from the challenge data, runs the full pipeline from scratch and scores them against expected results written **before** the run. A benchmark labels all 48 challenge photos. Results are on `/eval`.
+
+![The eval page with the scores of the latest run](docs/screenshots/eval.jpg)
 
 | | Latest run |
 |---|---|
