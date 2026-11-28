@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { groupChecklist, isFillable } from "@/lib/checklist/structure";
+import { toReonicFormat } from "@/lib/export/reonic";
 import type { Flag, ItemResult, ItemSpec, ItemStatus, ItemValue, Visit } from "@/lib/types";
 import { cx, formatDate, isEmptyValue } from "@/lib/ui/meta";
 import { ChecklistNav } from "./checklist/ChecklistNav";
@@ -146,16 +147,17 @@ export function Workspace({
   };
 
   const exportJson = () => {
-    const out = {
-      visit: { id: visit.id, title: visit.title, checklist: visit.checklistId },
-      items: Object.fromEntries(
-        fillable.map((i) => {
-          const r = results[i.id];
-          return [i.id, r ? { value: r.value, status: r.status, confidence: r.confidence, origin: r.origin, evidence: r.evidence, note: r.note } : { value: null, status: "missing" }];
-        }),
-      ),
-      flags: openFlags.map((f) => ({ level: f.level, kind: f.kind, text: f.text, items: f.itemIds })),
-    };
+    // Acknowledged flags stay in the export: the planner still needs to know about them.
+    const out = toReonicFormat({
+      visit,
+      checklist,
+      results,
+      photos,
+      observations: visit.observations,
+      flags: visit.flags.filter((f) => stateOf(f) !== "resolved"),
+      acknowledgedFlagIds: acknowledged,
+      exportedAt: new Date().toISOString(),
+    });
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
