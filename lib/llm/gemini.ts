@@ -48,6 +48,10 @@ export type StructuredCall<S extends z.ZodType> = {
   /** skip the disk cache (e.g. live voice) */
   noCache?: boolean;
   temperature?: number;
+  /** override the tier's model for this call */
+  model?: string;
+  /** Gemini thinking level; lower is faster. Default: the model's own default. */
+  thinking?: "low" | "medium" | "high";
 };
 
 function cacheKey(model: string, call: StructuredCall<z.ZodType>): string {
@@ -61,13 +65,14 @@ function cacheKey(model: string, call: StructuredCall<z.ZodType>): string {
     else h.update("f:" + p.mediaType + ":" + createHash("sha256").update(p.data).digest("hex"));
   }
   h.update(String(call.temperature ?? 0));
+  if (call.thinking) h.update("thinking:" + call.thinking);
   return h.digest("hex");
 }
 
 const CACHE_DIR = path.join(process.cwd(), "data", "cache", "llm");
 
 export async function callStructured<S extends z.ZodType>(call: StructuredCall<S>): Promise<z.infer<S>> {
-  const model = modelId(call.tier);
+  const model = call.model ?? modelId(call.tier);
   const key = cacheKey(model, call as StructuredCall<z.ZodType>);
   const file = path.join(CACHE_DIR, `${key}.json`);
   const base = {
@@ -100,6 +105,7 @@ export async function callStructured<S extends z.ZodType>(call: StructuredCall<S
         output: Output.object({ schema: call.schema }),
         temperature: call.temperature ?? 0,
         maxRetries: 3,
+        ...(call.thinking ? { providerOptions: { google: { thinkingConfig: { thinkingLevel: call.thinking } } } } : {}),
       });
       const output = result.output as z.infer<S>;
       track("llm_calls", {

@@ -195,10 +195,25 @@ export const Claim = z.object({
   segmentId: z.string(),
   quote: z.string(),
   speaker: z.string(),
+  role: SpeakerRole.optional(),
   hedged: z.boolean(),
   confidence: z.number(),
+  /** set when the same speaker later said something else about the same item (latest statement wins) */
+  supersededBy: z.string().optional(),
+  /** segment of an earlier statement this one corrects ("no wait, it was…") */
+  corrects: z.string().optional(),
 });
 export type Claim = z.infer<typeof Claim>;
+
+/** Planning-relevant things said in the conversation that no checklist question asks about (e.g. "we're buying an EV"). */
+export const ConversationFact = z.object({
+  sourceId: z.string(),
+  segmentId: z.string(),
+  quote: z.string(),
+  fact: z.string(),
+  topic: z.string(),
+});
+export type ConversationFact = z.infer<typeof ConversationFact>;
 
 export const FlagLevel = z.enum(["high", "medium", "low"]);
 export const FlagKind = z.enum(["missing", "conflict", "overlooked", "quality"]);
@@ -225,6 +240,7 @@ export const Visit = z.object({
   sources: z.array(Source),
   observations: z.record(z.string(), PhotoObservation),
   claims: z.array(Claim),
+  facts: z.array(ConversationFact).optional(),
   results: z.record(z.string(), ItemResult),
   flags: z.array(Flag),
   lastRunId: z.string().optional(),
