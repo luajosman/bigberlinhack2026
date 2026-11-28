@@ -5,27 +5,60 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/*
+ * Reonic visual language: warm off-white canvas, near-black ink,
+ * hairline zinc borders, and a warm orange reserved for AI and attention.
+ */
 @theme {
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #dfe6ff;
-  --color-brand-500: #3a5bd9;
-  --color-brand-600: #2643b8;
-  --color-brand-700: #1c3391;
-  --color-brand-900: #0d1b52;
+  --color-canvas: #fdfdfb;
+  --color-canvas-muted: #f8f8f5;
+  --color-ink: #18181b;
+
+  --color-accent-50: #fef5ee;
+  --color-accent-100: #fde6d4;
+  --color-accent-200: #f9c9a5;
+  --color-accent-400: #ef8d4f;
+  --color-accent-500: #e8692c;
+  --color-accent-600: #d2561c;
+  --color-accent-700: #ad4416;
 }
 
 :root {
   color-scheme: light;
+  --ai-gradient: linear-gradient(90deg, #e05a26 0%, #ec8236 55%, #f2a55a 100%);
 }
 
-body {
-  background: #f6f7f9;
-  color: #0f172a;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+/* Kept in the base layer so utilities (e.g. focus-visible:outline-none) can override them. */
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+  }
+
+  ::selection {
+    background: var(--color-accent-100);
+  }
+
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid rgb(24 24 27 / 0.3);
+    outline-offset: 2px;
+  }
+}
+
+@utility text-ai-gradient {
+  background-image: var(--ai-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+@utility bg-ai-gradient {
+  background-image: var(--ai-gradient);
 }
 
 /* thin scrollbars for the dense workspace panes */
-.scroll-thin {
+@utility scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: #d4d4d8 transparent;
 }
