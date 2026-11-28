@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Logo } from "@/components/ui/Logo";
+import { SiteHeader } from "@/components/ui/SiteHeader";
 import { getInsights, type Insights } from "@/lib/analytics/insights";
 import { cx } from "@/lib/ui/meta";
 
@@ -9,17 +9,7 @@ export const metadata = { title: "Insights · Site Visit Copilot" };
 export default function InsightsPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Logo />
-        <nav className="flex gap-4 text-[13px] text-zinc-500">
-          <Link href="/" className="hover:text-ink">
-            Visits
-          </Link>
-          <Link href="/eval" className="hover:text-ink">
-            Eval
-          </Link>
-        </nav>
-      </header>
+      <SiteHeader current="insights" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 sm:px-6">
         <Suspense fallback={<p className="py-16 text-sm text-zinc-500">Loading…</p>}>
           <Dashboard />
@@ -85,69 +75,85 @@ async function Dashboard() {
       </section>
 
       <Section title="Pipeline observability" note="Latency only counts real model calls, not cache hits.">
-        <table className="w-full text-left text-[13px]">
-          <thead className="text-xs text-zinc-500">
-            <tr className="border-b border-zinc-200">
-              <th className="py-2 font-normal">Stage</th>
-              <th className="py-2 font-normal">Model</th>
-              <th className="py-2 text-right font-normal">Calls</th>
-              <th className="py-2 text-right font-normal">Cache</th>
-              <th className="py-2 text-right font-normal">p50</th>
-              <th className="py-2 text-right font-normal">p95</th>
-              <th className="py-2 text-right font-normal">Tokens</th>
-              <th className="py-2 text-right font-normal">Errors</th>
-            </tr>
-          </thead>
-          <tbody className="tabular-nums">
-            {d.llm.map((x) => (
-              <tr key={`${x.stage}${x.model}`} className="border-b border-zinc-100">
-                <td className="py-2 text-ink">{x.stage}</td>
-                <td className="py-2 text-zinc-500">{x.model}</td>
-                <td className="py-2 text-right">{fmt(x.calls)}</td>
-                <td className="py-2 text-right">{pct(x.cacheHitRate)}</td>
-                <td className="py-2 text-right">{x.p50 ? `${(x.p50 / 1000).toFixed(1)} s` : "–"}</td>
-                <td className="py-2 text-right">{x.p95 ? `${(x.p95 / 1000).toFixed(1)} s` : "–"}</td>
-                <td className="py-2 text-right">{fmt(x.inputTokens + x.outputTokens)}</td>
-                <td className={cx("py-2 text-right", x.errors > 0 && "text-red-700")}>{x.errors}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {d.llm.length === 0 ? (
+          <Empty>No model calls yet. They show up here after the first pipeline run.</Empty>
+        ) : (
+          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[600px] text-left text-[13px]">
+              <thead className="text-xs text-zinc-500">
+                <tr className="border-b border-zinc-200">
+                  <th className="py-2 font-normal">Stage</th>
+                  <th className="py-2 font-normal">Model</th>
+                  <th className="py-2 text-right font-normal">Calls</th>
+                  <th className="py-2 text-right font-normal">Cache</th>
+                  <th className="py-2 text-right font-normal">p50</th>
+                  <th className="py-2 text-right font-normal">p95</th>
+                  <th className="py-2 text-right font-normal">Tokens</th>
+                  <th className="py-2 text-right font-normal">Errors</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {d.llm.map((x) => (
+                  <tr key={`${x.stage}${x.model}`} className="border-b border-zinc-100">
+                    <td className="py-2 text-ink">{x.stage}</td>
+                    <td className="py-2 text-zinc-500">{x.model}</td>
+                    <td className="py-2 text-right">{fmt(x.calls)}</td>
+                    <td className="py-2 text-right">{pct(x.cacheHitRate)}</td>
+                    <td className="py-2 text-right">{x.p50 ? `${(x.p50 / 1000).toFixed(1)} s` : "–"}</td>
+                    <td className="py-2 text-right">{x.p95 ? `${(x.p95 / 1000).toFixed(1)} s` : "–"}</td>
+                    <td className="py-2 text-right">{fmt(x.inputTokens + x.outputTokens)}</td>
+                    <td className={cx("py-2 text-right", x.errors > 0 && "text-red-700")}>{x.errors}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Section>
 
       <div className="grid gap-x-12 md:grid-cols-2">
         <Section title="What consultants miss most" note="Flags in the latest run of each visit, by how many visits have them.">
-          <ul className="space-y-2.5">
-            {d.topFlags.map((f) => (
-              <li key={f.flagId} className="flex gap-3 text-[13px]">
-                <span className="w-14 shrink-0 tabular-nums text-zinc-500">
-                  {f.visits} visit{f.visits === 1 ? "" : "s"}
-                </span>
-                <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", f.level === "high" ? "bg-red-600" : f.level === "medium" ? "bg-accent-500" : "bg-zinc-400")} />
-                <span className="leading-snug text-zinc-700">
-                  {/* the grouped flag's text lists one visit's fields; show the category across visits */}
-                  {f.flagId.startsWith("missing-answers:") ? f.text.replace(/^\d+ required answers? missing in ("[^"]*")[\s\S]*$/, "Required answers missing in $1") : f.text}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {d.topFlags.length === 0 ? (
+            <Empty>No flags yet. Once visits have run, the most common gaps are listed here.</Empty>
+          ) : (
+            <ul className="space-y-2.5">
+              {d.topFlags.map((f) => (
+                <li key={f.flagId} className="flex gap-3 text-[13px]">
+                  <span className="w-14 shrink-0 tabular-nums text-zinc-500">
+                    {f.visits} visit{f.visits === 1 ? "" : "s"}
+                  </span>
+                  <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", f.level === "high" ? "bg-red-600" : f.level === "medium" ? "bg-accent-500" : "bg-zinc-400")} />
+                  <span className="leading-snug text-zinc-700">
+                    {/* the grouped flag's text lists one visit's fields; show the category across visits */}
+                    {f.flagId.startsWith("missing-answers:") ? f.text.replace(/^\d+ required answers? missing in ("[^"]*")[\s\S]*$/, "Required answers missing in $1") : f.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Section>
 
         <div>
           <Section title="Answer status">
-            <div className="flex h-2 overflow-hidden rounded-full bg-zinc-100">
-              {d.statusMix.map((s) => (
-                <span key={s.status} className={STATUS_COLOR[s.status] ?? "bg-zinc-400"} style={{ width: `${(s.n / Math.max(1, statusTotal)) * 100}%` }} />
-              ))}
-            </div>
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-zinc-600">
-              {d.statusMix.map((s) => (
-                <li key={s.status} className="flex items-center gap-1.5">
-                  <span className={cx("size-2 rounded-full", STATUS_COLOR[s.status] ?? "bg-zinc-400")} />
-                  {STATUS_LABEL[s.status] ?? s.status} <span className="tabular-nums text-zinc-400">{fmt(s.n)}</span>
-                </li>
-              ))}
-            </ul>
+            {statusTotal === 0 ? (
+              <Empty>No answers yet.</Empty>
+            ) : (
+              <>
+                <div className="flex h-2 overflow-hidden rounded-full bg-zinc-100">
+                  {d.statusMix.map((s) => (
+                    <span key={s.status} className={STATUS_COLOR[s.status] ?? "bg-zinc-400"} style={{ width: `${(s.n / Math.max(1, statusTotal)) * 100}%` }} />
+                  ))}
+                </div>
+                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-zinc-600">
+                  {d.statusMix.map((s) => (
+                    <li key={s.status} className="flex items-center gap-1.5">
+                      <span className={cx("size-2 rounded-full", STATUS_COLOR[s.status] ?? "bg-zinc-400")} />
+                      {STATUS_LABEL[s.status] ?? s.status} <span className="tabular-nums text-zinc-400">{fmt(s.n)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </Section>
 
           <Section title="Consultant review">
@@ -195,8 +201,13 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   );
 }
 
+/** The same quiet line for every section that has nothing to show yet. */
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="text-[13px] text-zinc-500">{children}</p>;
+}
+
 function Rows({ rows, empty }: { rows: (string | boolean)[][]; empty: string }) {
-  if (!rows.length) return <p className="text-[13px] text-zinc-500">{empty}</p>;
+  if (!rows.length) return <Empty>{empty}</Empty>;
   return (
     <ul className="divide-y divide-zinc-100">
       {rows.map(([label, value, bad]) => (
