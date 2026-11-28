@@ -12,20 +12,20 @@ Site Visit Copilot takes the unsorted photos and the meeting transcript (or the 
 
 | Reonic's criterion | Where to look |
 |---|---|
-| Technical depth | [How it works](#how-it-works): six stages, two of them pure code · [How we know it works](#how-we-know-it-works): eval with expected results, 13 unit tests |
+| Technical depth | [How it works](#how-it-works): seven stages (the last one, research, optional), two of them pure code · [How we know it works](#how-we-know-it-works): eval with expected results, 22 unit tests |
 | User fit | [Review workflow](#review-workflow): numbered evidence on photos and quotes, accept / edit / follow up, edits locked against re-runs |
 | Business impact | [Value for installers](#value-for-installers) |
-| Execution and demo | [The demo in five steps](#the-demo-in-five-steps), `/eval` |
+| Execution and demo | [The 5-minute demo](#the-5-minute-demo), `/eval` |
 | README: setup, pipeline design, known limitations | [Quick start](#quick-start) · [How it works](#how-it-works) · [Known limitations](#known-limitations) |
 
 ---
 
-## The demo in five steps
+## The 5-minute demo
 
 | Reonic's demo step | In the app |
 |---|---|
 | 1. A visit happens | Upload photos + transcript on the start page, or open **Live** and talk on site |
-| 2. The checklist fills itself | The visit opens and runs the pipeline with live progress (photos → conversation → cross-check → validate → flags) |
+| 2. The checklist fills itself | The visit opens and runs the pipeline with live progress (photos → conversation → cross-check → validate → flags → research) |
 | 3. Gaps and conflicts get fixed | Review each answer (accept / edit / follow up), resolve conflicts, add the missing photo; the checklist and flags update in seconds |
 | 4. How you know it works | `/eval`: test visits with expected results, a 48-photo benchmark, known failures |
 
@@ -126,7 +126,7 @@ We have not yet measured time saved with real consultants (see [Known limitation
 
 Test visits: *surprises* (asbestos, old meter cabinet), *conflicts* (photo vs. homeowner, estimate vs. measurement), *modern house* (must raise no false alarms), *gaps & bad photos* (must ask instead of guessing).
 
-**Honesty notes.** Two expectations in our key were wrong and the pipeline was right (a later correction of the timeline; a plug-in balcony module counts as existing PV); both are corrected in `eval/cases.json` with the reason and the transcript segment, and shown on `/eval`. Remaining photo misses are listed there too. 13 unit tests cover the compiler, conditions, quote verification, corrections, validation, rules and coverage (`npm test`).
+**Honesty notes.** Two expectations in our key were wrong and the pipeline was right (a later correction of the timeline; a plug-in balcony module counts as existing PV); both are corrected in `eval/cases.json` with the reason and the transcript segment, and shown on `/eval`. Remaining photo misses are listed there too. 22 unit tests cover the compiler, conditions, quote verification, corrections, validation, rules, coverage, and the research step's topic choice, location stripping and citation checks (`npm test`; 2 of them need the challenge data and are skipped without it).
 
 ---
 
