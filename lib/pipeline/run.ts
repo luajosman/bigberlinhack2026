@@ -5,6 +5,7 @@ import { flush, track } from "@/lib/analytics/clickhouse";
 import { computeHidden } from "@/lib/checklist/conditions";
 import { loadVisit, saveVisit, visitDir } from "@/lib/store";
 import type { ItemResult, ItemSpec, Visit } from "@/lib/types";
+import { runFlags } from "./flags";
 import { runFuse } from "./fuse";
 import { photoQualityResults, runPhotoPass, slotResults } from "./run-photos";
 import { runSourcePass } from "./sources";
@@ -17,7 +18,7 @@ import { validateSegment, type ValidateStats } from "./validate";
  * (a new photo, a new voice note). Answers the user edited are never overwritten.
  */
 
-export type PipelineEvent = { stage: "photos" | "sources" | "fuse" | "validate" | "save"; status: "start" | "progress" | "done"; detail?: string };
+export type PipelineEvent = { stage: "photos" | "sources" | "fuse" | "validate" | "flags" | "save"; status: "start" | "progress" | "done"; detail?: string };
 
 export async function runPipeline(visitId: string, onEvent?: (e: PipelineEvent) => void) {
   const data = await loadVisit(visitId);
@@ -65,11 +66,16 @@ export async function runPipeline(visitId: string, onEvent?: (e: PipelineEvent) 
     const next = prev?.origin === "user" ? prev : derived[spec.id];
     if (next) results[spec.id] = next;
   }
-  // conditional items hidden by the answers get no answer (and later no flags)
-  for (const id of computeHidden(checklist, results)) delete results[id];
+  // conditional items hidden by the answers get no answer and no flags
+  const hidden = computeHidden(checklist, results);
+  for (const id of hidden) delete results[id];
   emit({ stage: "validate", status: "done" });
 
-  const updated: Visit = { ...visit, observations, sources: src.sources, claims: src.claims, facts: src.facts, results, lastRunId: ctx.runId };
+  emit({ stage: "flags", status: "start" });
+  const flags = await runFlags({ checklist, results, observations, claims: src.claims, facts: src.facts, sources: src.sources, hidden }, ctx);
+  emit({ stage: "flags", status: "done", detail: `${flags.length} flags` });
+
+  const updated: Visit = { ...visit, observations, sources: src.sources, claims: src.claims, facts: src.facts, results, flags, lastRunId: ctx.runId };
   await saveVisit(updated);
   for (const r of Object.values(results)) {
     const spec = checklist.find((s) => s.id === r.itemId);
@@ -86,6 +92,9 @@ export async function runPipeline(visitId: string, onEvent?: (e: PipelineEvent) 
       photo_evidence: r.evidence.filter((e) => e.type === "photo").length,
       segment_evidence: r.evidence.filter((e) => e.type === "segment").length,
     });
+  }
+  for (const f of flags) {
+    track("flags", { visit_id: visitId, run_id: ctx.runId, flag_id: f.id, level: f.level, kind: f.kind, origin: f.origin, text: f.text, item_ids: f.itemIds });
   }
   track("pipeline_events", { visit_id: visitId, run_id: ctx.runId, stage: "pipeline", event: "done", duration_ms: Date.now() - started, details: JSON.stringify({ stats }) });
   await flush();

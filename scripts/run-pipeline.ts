@@ -30,6 +30,11 @@ async function main() {
     if (r?.note && (r.status === "conflict" || r.status === "needs_human")) console.log(`     ↳ ${r.note}`);
   }
   console.log("\nstatus counts:", counts);
+  console.log(`\nflags (${visit.flags.length}):`);
+  for (const f of visit.flags) {
+    console.log(` [${f.level.padEnd(6)}] ${f.kind.padEnd(10)} ${f.origin.padEnd(8)} ${f.text}`);
+    if (f.suggestedAction) console.log(`            → ${f.suggestedAction}`);
+  }
 }
 
 main().catch((e) => {
