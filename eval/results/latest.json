@@ -1,6 +1,6 @@
 {
-  "evalRunId": "2026-11-28T15-19-02-980Z",
-  "createdAt": "2026-11-28T15:19:03.513Z",
+  "evalRunId": "2026-11-28T16-55-50-012Z",
+  "createdAt": "2026-11-28T16:56:20.096Z",
   "models": {
     "vision": "gemini-4-hydrogen",
     "reasoning": "gemini-4-neon"
@@ -1322,7 +1322,7 @@
           "needs_human": 10
         }
       },
-      "seconds": 0.054,
+      "seconds": 0.053,
       "visitId": "eval-surprises"
     },
     {
@@ -1496,7 +1496,7 @@
           "conflict": 2
         }
       },
-      "seconds": 0.042,
+      "seconds": 0.046,
       "visitId": "eval-conflicts"
     },
     {
@@ -1672,7 +1672,7 @@
           "needs_human": 9
         }
       },
-      "seconds": 0.039,
+      "seconds": 13.62,
       "visitId": "eval-modern"
     },
     {
@@ -1767,7 +1767,7 @@
           "conflict": 1
         }
       },
-      "seconds": 0.025,
+      "seconds": 15.676,
       "visitId": "eval-gaps"
     }
   ]
