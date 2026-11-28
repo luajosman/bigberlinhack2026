@@ -243,6 +243,8 @@ export const Visit = z.object({
   facts: z.array(ConversationFact).optional(),
   results: z.record(z.string(), ItemResult),
   flags: z.array(Flag),
+  /** flags the consultant has seen and accepted; they stay in the export for the planner */
+  acknowledgedFlagIds: z.array(z.string()).optional(),
   lastRunId: z.string().optional(),
 });
 export type Visit = z.infer<typeof Visit>;

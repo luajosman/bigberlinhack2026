@@ -43,7 +43,7 @@ export function coverageFlags(ctx: FlagContext, covered: Set<string>): Flag[] {
 
   // required photos
   for (const spec of visible) {
-    if (spec.type !== "image" || !spec.required || !once(spec)) continue;
+    if (spec.type !== "image" || !spec.required || notApplicable(ctx, spec) || !once(spec)) continue;
     const r = ctx.results[spec.id];
     if (r?.status === "filled") continue;
     const onlyWeak = r?.status === "needs_human" && Array.isArray(r.value) && r.value.length > 0;
@@ -88,6 +88,23 @@ export function coverageFlags(ctx: FlagContext, covered: Set<string>): Flag[] {
     });
   }
   return flags;
+}
+
+const STOP = new Set(["the", "a", "an", "of", "is", "there", "photo", "photos", "any", "existing", "incl", "system", "new", "and", "or", "for", "to"]);
+const keyWords = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((w) => w.length > 2 && !STOP.has(w));
+
+/**
+ * Implicit conditions the template doesn't encode: a photo slot about something a yes/no question
+ * in the same segment answered "No" for (e.g. "Is there a solar thermal system?" → No) isn't missing.
+ */
+function notApplicable(ctx: FlagContext, slot: ItemSpec): boolean {
+  const words = new Set(keyWords(`${slot.parentLabel ?? ""} ${slot.label}`));
+  return ctx.checklist.some((q) => {
+    if (q.segmentId !== slot.segmentId || q.type !== "radio" || !q.options?.includes("No")) return false;
+    if (ctx.results[q.id]?.value !== "No") return false;
+    const shared = keyWords(q.label).filter((w) => words.has(w));
+    return shared.length >= 2;
+  });
 }
 
 function sameQuestion(ctx: FlagContext, spec: ItemSpec): string[] {

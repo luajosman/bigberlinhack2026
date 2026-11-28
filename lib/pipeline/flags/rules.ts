@@ -53,10 +53,24 @@ const meterCabinet: Rule = (ctx) => {
 
 const mainFuse: Rule = (ctx) => {
   if (!heatPumpRelevant(ctx) && !conversationFacts(ctx, /ev|wallbox/i).length) return null;
-  const rating = photoFacts(ctx, /main_fuse|house_connection_fuse|connection_box_fuse/, /\d/);
+  // what matters is a readable rating, not that some photo of the box exists
+  const rating = photoFacts(ctx, /main_fuse|house_connection_fuse|connection_box_fuse|fuse_rating/, /\d/);
   if (rating.length) return null;
   const slot = items(ctx, /service connection box|house connection box/i, "image");
-  if (slot.some((s) => hasValue(ctx.results[s.id]))) return null;
+  const boxPhotos = slot.flatMap((s) => (Array.isArray(ctx.results[s.id]?.value) ? (ctx.results[s.id]!.value as string[]) : []));
+  if (boxPhotos.length) {
+    return flag({
+      id: "rule:main-fuse",
+      level: "medium",
+      kind: "missing",
+      text: "Main fuse rating not readable: the service connection box is on a photo, but the rating can't be seen (cover closed or too dark).",
+      itemIds: ids(slot),
+      evidence: [...new Set(boxPhotos)].map((photoId) => ({ type: "photo" as const, photoId })),
+      suggestedAction: "Open the cover (or ask the homeowner to) and photograph the fuses so the rating is readable, e.g. \"3 x 35 A\".",
+      askHomeowner:
+        "Could you send us one more photo of the grey box where the power cable enters the house? If its cover can be opened, please photograph the fuses inside so the rating is readable.",
+    });
+  }
   return flag({
     id: "rule:main-fuse",
     level: "medium",
@@ -178,8 +192,11 @@ const listedBuilding: Rule = (ctx) => {
   });
 };
 
+/** "No electric vehicle is planned" must not raise an EV flag. */
+const NEGATED = /\b(no|not|never|none|without)\b|n't\b/i;
+
 const evPlanned: Rule = (ctx) => {
-  const ev = conversationFacts(ctx, /^ev$|wallbox|e-?mobility/i, /electric car|\bEV\b|wallbox|e-car/i);
+  const ev = conversationFacts(ctx, /^ev$|wallbox|e-?mobility/i, /electric car|\bEV\b|wallbox|e-car/i).filter((e) => !NEGATED.test(e.fact.fact));
   if (!ev.length) return null;
   return flag({
     id: "rule:ev",

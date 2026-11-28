@@ -1,4 +1,4 @@
-import { ChevronLeft, Download } from "lucide-react";
+import { ChevronLeft, Download, LoaderCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -16,6 +16,8 @@ export function WorkspaceHeader({
   counts,
   total,
   onExport,
+  onRun,
+  running = false,
 }: {
   title: string;
   date: string;
@@ -26,6 +28,9 @@ export function WorkspaceHeader({
   counts: Record<ItemStatus, number>;
   total: number;
   onExport: () => void;
+  /** re-run the whole pipeline (stored visits only) */
+  onRun?: () => void;
+  running?: boolean;
 }) {
   const done = counts.filled;
   const breakdown = (["filled", "conflict", "needs_human", "missing"] as ItemStatus[])
@@ -75,6 +80,12 @@ export function WorkspaceHeader({
               <span className="block h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${(done / total) * 100}%` }} />
             </span>
           </div>
+          {onRun && (
+            <Button variant="secondary" size="sm" onClick={onRun} disabled={running} aria-label="Run the pipeline again">
+              {running ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
+              <span className="hidden sm:inline">{running ? "Running…" : "Run again"}</span>
+            </Button>
+          )}
           <Button size="sm" onClick={onExport} aria-label="Export checklist as JSON">
             <Download />
             <span className="hidden sm:inline">Export</span>

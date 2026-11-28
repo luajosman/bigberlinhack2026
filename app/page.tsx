@@ -1,5 +1,8 @@
-import { ArrowRight, ArrowUpRight, Upload } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
+import { NewVisitForm } from "@/components/home/NewVisitForm";
+import { StoredVisits } from "@/components/home/StoredVisits";
 import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { demoChecklist, demoVisit } from "@/lib/demo/fixture";
@@ -50,7 +53,7 @@ export default function Home() {
             <h2 id="visits-heading" className="text-sm font-medium text-ink">
               Site visits
             </h2>
-            <span className="text-[13px] text-zinc-500">1 visit</span>
+            <span className="text-[13px] text-zinc-500">Demo + stored visits</span>
           </div>
           <ul className="divide-y divide-zinc-200 border-b border-zinc-200">
             <li>
@@ -63,7 +66,7 @@ export default function Home() {
                     <span className="text-[15px] font-medium text-ink">{demoVisit.title}</span>
                     <span className="rounded-full border border-zinc-200 bg-white px-2 py-px text-[11px] text-zinc-500">Demo</span>
                   </div>
-                  <p className="mt-0.5 text-sm text-zinc-500">1970s detached house · PV, battery and heat pump</p>
+                  <p className="mt-0.5 text-sm text-zinc-500">Hand-written sample for the UI · no pipeline</p>
                 </div>
                 <p className="text-[13px] tabular-nums text-zinc-500">{stats.join(" · ")}</p>
                 <div className="flex items-center gap-4 text-[13px] text-zinc-500">
@@ -72,18 +75,15 @@ export default function Home() {
                 </div>
               </Link>
             </li>
-            <li className="flex items-start gap-4 py-5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-dashed border-zinc-300 text-zinc-400">
-                <Upload className="size-4" />
-              </span>
-              <div>
-                <p className="text-[15px] font-medium text-zinc-500">Upload a site visit</p>
-                <p className="mt-0.5 text-sm text-zinc-400">
-                  Photos, a transcript (.json / .txt) or a voice note, or record live on site. Available once the pipeline is connected.
-                </p>
-              </div>
-            </li>
+            <Suspense fallback={null}>
+              <StoredVisits />
+            </Suspense>
           </ul>
+          <div className="border-b border-zinc-200">
+            <h3 className="pt-6 text-sm font-medium text-ink">New site visit</h3>
+            <p className="mt-0.5 text-sm text-zinc-500">Upload the photos and the conversation. The checklist fills itself when the visit opens.</p>
+            <NewVisitForm />
+          </div>
         </section>
 
         <section id="how-it-works" aria-labelledby="how-heading" className="scroll-mt-8 py-20 sm:py-28">
