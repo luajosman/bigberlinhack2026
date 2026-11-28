@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import type { Source } from "@/lib/types";
 import { cx, formatTime } from "@/lib/ui/meta";
 
+const ROLE_LABEL = { consultant: "Consultant", homeowner: "Homeowner", other: "Other" } as const;
+
 export function TranscriptPanel({
   sources,
   usedSegmentIds,
@@ -29,6 +31,9 @@ export function TranscriptPanel({
           <ol>
             {src.segments.map((seg) => {
               const highlighted = seg.id === highlightId;
+              // Reonic transcripts only name "Speaker 1"; the source pass infers who is who
+              const role = src.speakerRoles?.[seg.speaker];
+              const isConsultant = role === "consultant" || seg.speaker === "Consultant";
               return (
                 <li
                   key={seg.id}
@@ -41,7 +46,10 @@ export function TranscriptPanel({
                   )}
                 >
                   <div className="flex items-center gap-2 text-xs">
-                    <span className={cx("font-medium", seg.speaker === "Consultant" ? "text-ink" : "text-zinc-500")}>{seg.speaker}</span>
+                    <span className={cx("font-medium", isConsultant ? "text-ink" : "text-zinc-500")}>
+                      {role ? ROLE_LABEL[role] : seg.speaker}
+                    </span>
+                    {role && <span className="text-zinc-400">{seg.speaker}</span>}
                     <span className="tabular-nums text-zinc-400">{formatTime(seg.start)}</span>
                     <span className="text-zinc-300">#{seg.id}</span>
                     {usedSegmentIds.has(seg.id) && (

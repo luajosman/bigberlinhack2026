@@ -2,6 +2,7 @@ import { track } from "@/lib/analytics/clickhouse";
 import type { ItemResult, ItemSpec, Photo, PhotoObservation, RunContext } from "@/lib/types";
 import { analyzePhoto } from "./photos";
 import { buildSlotAliases, resolveSlots } from "./slots";
+import { isPhotoQualityItem } from "./sources";
 
 /**
  * Stage 1 over a whole visit: analyse photos in parallel (the Gemini client limits concurrency),
@@ -94,7 +95,7 @@ export function photoQualityResults(checklist: ItemSpec[], observations: Record<
   ];
 
   for (const spec of checklist) {
-    if (spec.type !== "checkbox" || !/photo quality/i.test(spec.label)) continue;
+    if (!isPhotoQualityItem(spec)) continue;
     const ticked: string[] = [];
     const problems: string[] = [];
     const offenders = new Set<string>();
