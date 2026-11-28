@@ -12,6 +12,14 @@ import type { FuseAnswer, SegmentJob } from "./fuse";
 
 export type ValidateStats = { answers: number; droppedEvidenceIds: number; illegalValues: number; uncited: number; missingAnswers: number };
 
+/** Model text may mention evidence ids ("(c3)", "x7", "p03.f1"); show what a planner can find instead. */
+export function readableRefs(text: string, ctx: { claimById: Map<string, Claim>; facts: ConversationFact[] }): string {
+  return text
+    .replace(/\bc(\d+)\b/g, (m) => (ctx.claimById.get(m) ? `segment #${ctx.claimById.get(m)!.segmentId}` : m))
+    .replace(/\bx(\d+)\b/g, (m, n: string) => (ctx.facts[Number(n) - 1] ? `segment #${ctx.facts[Number(n) - 1].segmentId}` : m))
+    .replace(/\b(p\d+)\.f\d+\b/g, "photo $1");
+}
+
 const ROLE_LABEL = { consultant: "Consultant", homeowner: "Homeowner", other: "Other" } as const;
 
 export function resolveEvidence(
@@ -75,13 +83,7 @@ export function validateSegment(args: {
   const { job, now } = args;
   const stats: ValidateStats = { answers: args.answers.length, droppedEvidenceIds: 0, illegalValues: 0, uncited: 0, missingAnswers: 0 };
   const results: Record<string, ItemResult> = {};
-  // notes may mention evidence ids ("(c3)", "x7", "p03.f1"); show what a planner can find instead
-  const readable = (note: string) =>
-    note
-      .replace(/\bc(\d+)\b/g, (m) => (args.claimById.get(m) ? `segment #${args.claimById.get(m)!.segmentId}` : m))
-      .replace(/\bx(\d+)\b/g, (m, n: string) => (args.facts[Number(n) - 1] ? `segment #${args.facts[Number(n) - 1].segmentId}` : m))
-      .replace(/\b(p\d+)\.f\d+\b/g, "photo $1");
-  const answers = args.answers.map((a) => ({ ...a, note: readable(a.note) }));
+  const answers = args.answers.map((a) => ({ ...a, note: readableRefs(a.note, args) }));
 
   for (const q of job.questions) {
     const a = answers.find((x) => x.field === q.id);
