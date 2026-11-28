@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { StatusIcon } from "@/components/ui/StatusIcon";
 import type { ItemResult, ItemSpec, ItemStatus, PhotoObservation } from "@/lib/types";
-import { cx } from "@/lib/ui/meta";
+import { cx, reviewStateOf } from "@/lib/ui/meta";
 import { PhotoView, type UiPhoto } from "./PhotoView";
 
 /** All photos of the visit, grouped by the checklist slot they fill. */
@@ -71,6 +71,7 @@ export function PhotosView({
             key={item.id}
             title={item.label}
             status={results[item.id]?.status ?? "missing"}
+            accepted={reviewStateOf(results[item.id]) === "accepted"}
             note={item.required ? "Required" : undefined}
             photos={slotPhotos}
             observations={observations}
@@ -85,6 +86,7 @@ export function PhotosView({
 function PhotoSection({
   title,
   status,
+  accepted = false,
   note,
   photos,
   observations,
@@ -92,6 +94,7 @@ function PhotoSection({
 }: {
   title: string;
   status?: ItemStatus;
+  accepted?: boolean;
   note?: string;
   photos: UiPhoto[];
   observations: Record<string, PhotoObservation>;
@@ -100,7 +103,7 @@ function PhotoSection({
   return (
     <section className="border-b border-zinc-200 py-7 last:border-b-0">
       <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
-        {status && <StatusIcon status={status} />}
+        {status && <StatusIcon status={status} accepted={accepted} />}
         <h2 className="text-sm font-medium text-ink">{title}</h2>
         <span className="text-sm tabular-nums text-zinc-400">{photos.length}</span>
         {note && <span className="text-xs text-zinc-400 sm:ml-auto">{note}</span>}

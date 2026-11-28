@@ -6,7 +6,45 @@ import { cx } from "@/lib/ui/meta";
 import { PhotoView, type UiPhoto } from "../photos/PhotoView";
 import type { ItemDetailProps } from "./ItemDetail";
 
-export function ValueEditor({ item, result, photos, observations, onChange, onOpenPhoto }: ItemDetailProps) {
+/** The answer, read-only: what the reviewer accepts or decides to edit. */
+export function ValueDisplay({ item, result, photos, observations, onOpenPhoto }: ItemDetailProps) {
+  const value = result?.value ?? null;
+
+  if (item.type === "image") {
+    const ids = Array.isArray(value) ? value : [];
+    return (
+      <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3">
+        {ids.map((id) => {
+          const photo = photos.find((p) => p.id === id);
+          if (!photo) return null;
+          return (
+            <button type="button" key={id} onClick={() => onOpenPhoto(id)} className="group rounded-lg text-left">
+              <PhotoView photo={photo} observation={observations[id]} className="ring-1 ring-zinc-200 transition group-hover:ring-zinc-400" />
+              <div className="mt-1.5 truncate text-xs text-zinc-500">{photo.originalName}</div>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (Array.isArray(value)) {
+    return (
+      <ul className="space-y-1.5 px-4 py-4">
+        {value.map((v) => (
+          <li key={v} className="flex items-center gap-2.5 text-[15px] font-medium text-ink">
+            <Check className="size-4 shrink-0 text-zinc-400" strokeWidth={2.25} />
+            {v}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return <p className="whitespace-pre-wrap px-4 py-4 text-[15px] font-medium leading-relaxed text-ink">{value}</p>;
+}
+
+export function ValueEditor({ item, result, photos, observations, onChange, onOpenPhoto, autoFocus = false }: ItemDetailProps & { autoFocus?: boolean }) {
   const value = result?.value ?? null;
 
   if (item.type === "radio") {
@@ -52,7 +90,15 @@ export function ValueEditor({ item, result, photos, observations, onChange, onOp
   }
 
   if (item.type === "freetext") {
-    return <FreetextEditor key={item.id + String(value)} label={item.label} value={typeof value === "string" ? value : ""} onSave={(v) => onChange(v || null)} />;
+    return (
+      <FreetextEditor
+        key={item.id + String(value)}
+        label={item.label}
+        value={typeof value === "string" ? value : ""}
+        autoFocus={autoFocus}
+        onSave={(v) => onChange(v || null)}
+      />
+    );
   }
 
   if (item.type === "image") {
@@ -99,12 +145,13 @@ function OptionRow({
   );
 }
 
-function FreetextEditor({ label, value, onSave }: { label: string; value: string; onSave: (v: string) => void }) {
+function FreetextEditor({ label, value, autoFocus, onSave }: { label: string; value: string; autoFocus: boolean; onSave: (v: string) => void }) {
   const [draft, setDraft] = useState(value);
   const dirty = draft !== value;
   return (
     <div>
       <textarea
+        autoFocus={autoFocus}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         rows={3}

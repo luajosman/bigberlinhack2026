@@ -4,15 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { groupChecklist, isFillable } from "@/lib/checklist/structure";
 import { toReonicFormat } from "@/lib/export/reonic";
-import type { Flag, ItemResult, ItemSpec, ItemStatus, ItemValue, Visit } from "@/lib/types";
-import { cx, formatDate, isEmptyValue } from "@/lib/ui/meta";
+import type { Flag, ItemResult, ItemSpec, ItemValue, Visit } from "@/lib/types";
+import { cx, formatDate, isEmptyValue, isReviewable, reviewStateOf } from "@/lib/ui/meta";
 import { ChecklistNav } from "./checklist/ChecklistNav";
-import { ItemDetail } from "./checklist/ItemDetail";
+import { evidenceDomId } from "./checklist/EvidenceList";
+import { ItemDetail, isTypingTarget } from "./checklist/ItemDetail";
 import { PhotoModal } from "./photos/PhotoModal";
 import { PhotosView } from "./photos/PhotosView";
 import type { UiPhoto } from "./photos/PhotoView";
 import { FlagsPanel, type FlagState } from "./rail/FlagsPanel";
-import { TranscriptPanel } from "./rail/TranscriptPanel";
+import { TranscriptPanel, type SegmentMarker } from "./rail/TranscriptPanel";
+import { ReviewBar, type ReviewCounts } from "./ReviewBar";
 import { RunProgress, type RunStage, type RunState } from "./RunProgress";
 import { WorkspaceHeader, type WorkspaceView } from "./WorkspaceHeader";
 
@@ -62,6 +64,10 @@ export function Workspace({
   const [modal, setModal] = useState<{ photoId: string; factKey?: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [run, setRun] = useState<RunState | null>(null);
+  /** items the reviewer wants to clarify with the homeowner; kept per visit in this browser */
+  const [followUps, setFollowUps] = useState<Set<string> | null>(null);
+  /** numbered source hovered in the item detail or the transcript, scoped to the item it belongs to */
+  const [hoveredSource, setHoveredSource] = useState<{ itemId: string; n: number } | null>(null);
 
   const showToast = useCallback((text: string, ms = 2800) => {
     setToast(text);
@@ -85,11 +91,44 @@ export function Workspace({
   );
   const openFlags = allFlags.filter((f) => stateOf(f) === "open");
 
-  const counts = useMemo(() => {
-    const c: Record<ItemStatus, number> = { filled: 0, missing: 0, conflict: 0, needs_human: 0 };
-    for (const i of fillable) c[results[i.id]?.status ?? "missing"]++;
+  const reviewItems = useMemo(() => checklist.filter(isReviewable), [checklist]);
+  const reviewCounts = useMemo<ReviewCounts>(() => {
+    const c = { accepted: 0, suggested: 0, open: 0, total: reviewItems.length };
+    for (const i of reviewItems) c[reviewStateOf(results[i.id])]++;
     return c;
-  }, [fillable, results]);
+  }, [reviewItems, results]);
+  const requiredOpen = reviewItems.filter((i) => i.required && reviewStateOf(results[i.id]) !== "accepted").length;
+
+  // Follow-up marks live in localStorage until the visit model has a place for them.
+  // null = not read yet, so the first save can't overwrite what is stored.
+  const followUpKey = `svc:follow-ups:${initialVisit.id}`;
+  useEffect(() => {
+    let saved: string[] = [];
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(followUpKey) ?? "[]");
+      if (Array.isArray(parsed)) saved = parsed.filter((x): x is string => typeof x === "string");
+    } catch {
+      /* storage unavailable: start empty */
+    }
+    setFollowUps(new Set(saved)); // browser-only storage, read once after hydration
+  }, [followUpKey]);
+  useEffect(() => {
+    if (!followUps) return;
+    try {
+      window.localStorage.setItem(followUpKey, JSON.stringify([...followUps]));
+    } catch {
+      /* storage unavailable: marks last for this session only */
+    }
+  }, [followUpKey, followUps]);
+  const followUpIds = useMemo(() => followUps ?? new Set<string>(), [followUps]);
+  const toggleFollowUp = useCallback((itemId: string) => {
+    setFollowUps((s) => {
+      const next = new Set(s ?? []);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }, []);
 
   const usedSegmentIds = useMemo(
     () => new Set(Object.values(results).flatMap((r) => r.evidence.flatMap((e) => (e.type === "segment" ? [e.segmentId] : [])))),
@@ -318,10 +357,53 @@ export function Workspace({
     a.download = `checklist-${visit.id}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
+    showToast(`Exported checklist-${visit.id}.json for planning`);
   };
 
   const selected = checklist.find((i) => i.id === selectedId);
   const modalPhoto = modal ? photos.find((p) => p.id === modal.photoId) : undefined;
+
+  // ---- numbered sources of the selected item ---------------------------------
+  const selectedResult = selected ? results[selected.id] : undefined;
+  const activeSource = hoveredSource && hoveredSource.itemId === selectedId ? hoveredSource.n : null;
+  const markers = useMemo(() => {
+    const out: Record<string, SegmentMarker[]> = {};
+    selectedResult?.evidence.forEach((ev, i) => {
+      if (ev.type === "segment") (out[ev.segmentId] ??= []).push({ n: i + 1, quote: ev.quote });
+    });
+    return out;
+  }, [selectedResult]);
+  const markerCount = Object.values(markers).reduce((n, m) => n + m.length, 0);
+  const setActiveSource = useCallback(
+    (n: number | null) => setHoveredSource(n === null || !selectedId ? null : { itemId: selectedId, n }),
+    [selectedId],
+  );
+  const goToSource = useCallback(
+    (n: number) => {
+      setActiveSource(n);
+      document.getElementById(evidenceDomId(n))?.scrollIntoView({ behavior: "smooth", block: "center" });
+    },
+    [setActiveSource],
+  );
+
+  // ---- J / K: walk the checklist ----------------------------------------------
+  const shortcutsEnabled = view === "checklist" && !modal;
+  useEffect(() => {
+    if (!shortcutsEnabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (key !== "j" && key !== "k") return;
+      const i = fillable.findIndex((it) => it.id === selectedId);
+      const next = fillable[key === "j" ? Math.min(i + 1, fillable.length - 1) : Math.max(i - 1, 0)];
+      if (next) {
+        e.preventDefault();
+        setSelectedId(next.id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shortcutsEnabled, fillable, selectedId]);
 
   return (
     <div className="flex min-h-screen flex-col lg:h-screen lg:overflow-hidden">
@@ -331,9 +413,6 @@ export function Workspace({
         view={view}
         onViewChange={setView}
         photoAlerts={photoAlerts}
-        counts={counts}
-        total={fillable.length}
-        onExport={exportJson}
         onRun={persisted ? () => void startRun() : undefined}
         running={!!run?.running}
       />
@@ -346,7 +425,7 @@ export function Workspace({
         )}
       >
         <aside aria-label="Checklist" className="max-h-80 min-h-0 border-b border-zinc-200 bg-canvas-muted lg:max-h-none lg:border-b-0 lg:border-r">
-          <ChecklistNav blocks={blocks} results={results} selectedId={selectedId} onSelect={setSelectedId} />
+          <ChecklistNav blocks={blocks} results={results} selectedId={selectedId} onSelect={setSelectedId} followUps={followUpIds} />
         </aside>
 
         <section className="scroll-thin min-h-0 overflow-y-auto bg-white">
@@ -365,6 +444,11 @@ export function Workspace({
               onOpenPhoto={(photoId, factKey) => setModal({ photoId, factKey })}
               onShowSegment={showSegment}
               onSelectFlag={selectFlag}
+              followUp={followUpIds.has(selected.id)}
+              onToggleFollowUp={() => toggleFollowUp(selected.id)}
+              activeEvidence={activeSource}
+              onHoverEvidence={setActiveSource}
+              shortcutsEnabled={shortcutsEnabled}
             />
           )}
         </section>
@@ -381,7 +465,7 @@ export function Workspace({
               onChange={setRightTab}
               options={[
                 { value: "flags", label: "Flags", count: openFlags.length, countTone: "alert" },
-                { value: "transcript", label: "Transcript" },
+                { value: "transcript", label: "Transcript", count: markerCount || undefined },
               ]}
             />
           </div>
@@ -389,7 +473,15 @@ export function Workspace({
             {rightTab === "flags" ? (
               <FlagsPanel flags={allFlags} stateOf={stateOf} activeFlagId={activeFlagId} onSelect={selectFlag} onAcknowledge={acknowledge} />
             ) : (
-              <TranscriptPanel sources={visit.sources} usedSegmentIds={usedSegmentIds} highlightId={highlightSeg} />
+              <TranscriptPanel
+                sources={visit.sources}
+                usedSegmentIds={usedSegmentIds}
+                highlightId={highlightSeg}
+                markers={markers}
+                activeMarker={activeSource}
+                onHoverMarker={setActiveSource}
+                onSelectMarker={goToSource}
+              />
             )}
           </div>
         </aside>
@@ -407,6 +499,21 @@ export function Workspace({
         />
       </main>
 
+      <ReviewBar
+        counts={reviewCounts}
+        openFlags={openFlags.length}
+        requiredOpen={requiredOpen}
+        questions={openFlags.filter((f) => f.askHomeowner)}
+        followUps={checklist.filter((i) => followUpIds.has(i.id))}
+        onShowFlags={() => {
+          setView("checklist");
+          setRightTab("flags");
+        }}
+        onSelectItem={selectItem}
+        onToggleFollowUp={toggleFollowUp}
+        onExport={exportJson}
+      />
+
       {modal && modalPhoto && (
         <PhotoModal
           photo={modalPhoto}
@@ -422,7 +529,7 @@ export function Workspace({
       {run && <RunProgress run={run} onClose={() => setRun(null)} />}
 
       {toast && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white shadow-lg">
+        <div role="status" className="fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white shadow-lg">
           {toast}
         </div>
       )}

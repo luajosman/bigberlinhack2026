@@ -1,12 +1,12 @@
-import { ArrowRight, Check, Pencil, Undo2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowRight, Check, Flag as FlagIcon, Pencil, Undo2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { StatusIcon } from "@/components/ui/StatusIcon";
+import { Kbd, StatusIcon } from "@/components/ui/StatusIcon";
 import type { Flag, ItemResult, ItemSpec, ItemStatus, ItemValue, PhotoObservation, Source } from "@/lib/types";
-import { FLAG_KIND_LABEL, FLAG_LEVEL_META, STATUS_META, cx, isEmptyValue, shortSegmentTitle } from "@/lib/ui/meta";
+import { FLAG_KIND_LABEL, FLAG_LEVEL_META, STATUS_META, cx, isEmptyValue, reviewStateOf, shortSegmentTitle } from "@/lib/ui/meta";
 import type { UiPhoto } from "../photos/PhotoView";
 import { EvidenceList } from "./EvidenceList";
-import { ValueEditor } from "./ValueEditor";
+import { ValueDisplay, ValueEditor } from "./ValueEditor";
 
 export type ItemDetailProps = {
   item: ItemSpec;
@@ -21,13 +21,58 @@ export type ItemDetailProps = {
   onOpenPhoto: (photoId: string, factKey?: string) => void;
   onShowSegment: (segmentId: string) => void;
   onSelectFlag: (flag: Flag) => void;
+  /** marked by the reviewer for a follow-up with the homeowner */
+  followUp: boolean;
+  onToggleFollowUp: () => void;
+  /** source number (1-based) currently highlighted here and in the transcript */
+  activeEvidence: number | null;
+  onHoverEvidence: (n: number | null) => void;
+  /** false while a dialog is open, so A/E/F don't act behind it */
+  shortcutsEnabled: boolean;
 };
 
+export function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+}
+
 export function ItemDetail(props: ItemDetailProps) {
-  const { item, result, flags } = props;
+  const { item, result, flags, followUp, onToggleFollowUp, shortcutsEnabled } = props;
   const status = result?.status ?? "missing";
+  const review = reviewStateOf(result);
   const hasValue = !!result && !isEmptyValue(result.value);
-  const canConfirm = hasValue && result.origin !== "user";
+  const canAccept = hasValue && result?.origin !== "user";
+  const isSignature = item.type === "signature";
+
+  // Open answers (nothing yet, conflict, needs a human) start as a form; answers start read-only.
+  // Signatures always render through the editor, which shows the "signed on site" placeholder.
+  const [editing, setEditing] = useState(() => isSignature || !hasValue || status !== "filled");
+  const [editRequested, setEditRequested] = useState(false);
+  const startEdit = () => {
+    setEditRequested(true);
+    setEditing(true);
+  };
+
+  useEffect(() => {
+    if (!shortcutsEnabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (key === "a" && canAccept) {
+        e.preventDefault();
+        props.onConfirm();
+        setEditing(false);
+      } else if (key === "e" && !isSignature && !editing) {
+        e.preventDefault();
+        startEdit();
+      } else if (key === "f") {
+        e.preventDefault();
+        onToggleFollowUp();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <article className="mx-auto max-w-[680px] px-5 py-8 lg:px-10 lg:py-10">
@@ -40,26 +85,33 @@ export function ItemDetail(props: ItemDetailProps) {
 
       <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-zinc-500">
         <span className="inline-flex items-center gap-1.5 font-medium text-zinc-700">
-          <StatusIcon status={status} />
-          {STATUS_META[status].label}
+          <StatusIcon status={status} accepted={review === "accepted"} />
+          {review === "accepted" ? "Accepted" : review === "suggested" ? "AI suggestion" : STATUS_META[status].label}
         </span>
-        {result?.origin === "user" ? (
+        {review === "suggested" && result && (
           <>
             <Dot />
-            <span className="inline-flex items-center gap-1.5">
-              <Pencil className="size-3" /> Set by you
-            </span>
+            <Confidence value={result.confidence} />
           </>
-        ) : hasValue ? (
+        )}
+        {review === "accepted" && (
           <>
             <Dot />
-            <AiFilled confidence={result.confidence} />
+            <span>by you</span>
           </>
-        ) : null}
+        )}
         {item.required && (
           <>
             <Dot />
             <span>Required</span>
+          </>
+        )}
+        {followUp && (
+          <>
+            <Dot />
+            <span className="inline-flex items-center gap-1 font-medium text-accent-600">
+              <FlagIcon className="size-3" /> Follow-up
+            </span>
           </>
         )}
       </div>
@@ -69,26 +121,64 @@ export function ItemDetail(props: ItemDetailProps) {
 
       <section className="mt-8">
         <SectionTitle>Answer</SectionTitle>
-        <div className="mt-3 overflow-hidden rounded-xl border border-zinc-200 bg-white transition-colors has-[textarea:focus]:border-zinc-400">
-          <ValueEditor {...props} />
-          <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 bg-canvas px-4 py-2.5">
-            {canConfirm && (
-              <Button size="xs" onClick={props.onConfirm}>
-                <Check /> Confirm
+        <div
+          className={cx(
+            "mt-3 overflow-hidden rounded-xl border bg-white transition-colors has-[textarea:focus]:border-zinc-400",
+            review === "suggested" && !editing ? "border-accent-200" : "border-zinc-200",
+          )}
+        >
+          {review === "suggested" && !editing && (
+            <div className="flex items-center gap-2 border-b border-accent-100 bg-accent-50/60 px-4 py-2 text-xs text-zinc-600">
+              <span className="bg-ai-gradient size-1.5 shrink-0 rounded-full" />
+              Filled from the photos and the conversation. Check the sources below, then accept or edit.
+            </div>
+          )}
+
+          {editing ? <ValueEditor {...props} autoFocus={editRequested} /> : <ValueDisplay {...props} />}
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-zinc-100 bg-canvas px-3 py-2.5">
+            {canAccept && (
+              <Button
+                size="xs"
+                onClick={() => {
+                  props.onConfirm();
+                  setEditing(false);
+                }}
+              >
+                <Check /> Accept <Kbd tone="dark">A</Kbd>
               </Button>
             )}
+            {!isSignature && !editing && (
+              <Button size="xs" variant="secondary" onClick={startEdit}>
+                <Pencil /> Edit <Kbd>E</Kbd>
+              </Button>
+            )}
+            {editing && !isSignature && (editRequested || review === "accepted") && (
+              <Button size="xs" variant="secondary" onClick={() => setEditing(false)}>
+                Done
+              </Button>
+            )}
+            <Button
+              size="xs"
+              variant={followUp ? "secondary" : "ghost"}
+              onClick={onToggleFollowUp}
+              aria-pressed={followUp}
+              className={cx(followUp && "border-accent-200 text-accent-700 hover:border-accent-400")}
+            >
+              <FlagIcon /> {followUp ? "Marked for follow-up" : "Follow up"} <Kbd>F</Kbd>
+            </Button>
             {props.onRevert && (
               <Button size="xs" variant="ghost" onClick={props.onRevert}>
                 <Undo2 /> Back to AI answer
               </Button>
             )}
-            <span className="ml-auto py-1 text-xs text-zinc-400">Edits are locked: re-runs never overwrite them.</span>
+            <span className="ml-auto px-1 py-1 text-xs text-zinc-400">{caption(review, status, isSignature)}</span>
           </div>
         </div>
       </section>
 
       <section className="mt-10">
-        <SectionTitle count={result?.evidence.length ?? 0}>Evidence</SectionTitle>
+        <SectionTitle count={result?.evidence.length ?? 0}>Sources</SectionTitle>
         <EvidenceList {...props} />
       </section>
 
@@ -115,8 +205,21 @@ export function ItemDetail(props: ItemDetailProps) {
           </ul>
         </section>
       )}
+
+      <p className="mt-10 hidden text-xs text-zinc-400 pointer-fine:block">
+        <kbd className="rounded border border-zinc-300 px-1 font-sans text-[10px] leading-4">J</kbd>{" "}
+        <kbd className="rounded border border-zinc-300 px-1 font-sans text-[10px] leading-4">K</kbd> next and previous item
+      </p>
     </article>
   );
+}
+
+function caption(review: ReturnType<typeof reviewStateOf>, status: ItemStatus, isSignature: boolean): string {
+  if (isSignature) return "Signed on site, never filled automatically.";
+  if (review === "accepted") return "Locked: re-runs never overwrite it.";
+  if (review === "suggested") return "Nothing is final until you accept it.";
+  if (status === "conflict") return "Pick the right answer, or accept the AI's pick.";
+  return "Set it yourself, or mark it for follow-up.";
 }
 
 function SectionTitle({ children, count }: { children: ReactNode; count?: number }) {
@@ -132,18 +235,14 @@ function Dot() {
   return <span className="text-zinc-300">·</span>;
 }
 
-function AiFilled({ confidence }: { confidence: number }) {
-  const pct = Math.round(confidence * 100);
+function Confidence({ value }: { value: number }) {
+  const pct = Math.round(value * 100);
   return (
     <span className="inline-flex items-center gap-2" title={`Model confidence ${pct}%`}>
-      <span className="inline-flex items-center gap-1.5">
-        <span className="bg-ai-gradient size-1.5 rounded-full" />
-        AI-filled
-      </span>
       <span className="h-1 w-8 overflow-hidden rounded-full bg-zinc-200">
         <span className="bg-ai-gradient block h-full rounded-full" style={{ width: `${pct}%` }} />
       </span>
-      <span className={cx("tabular-nums", pct < 60 && "text-accent-700")}>{pct}%</span>
+      <span className={cx("tabular-nums", pct < 60 && "text-accent-700")}>{pct}% confidence</span>
     </span>
   );
 }
