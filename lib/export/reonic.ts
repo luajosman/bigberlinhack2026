@@ -20,12 +20,15 @@ export type ReonicSegmentEvidence = {
 export type ReonicEvidence = ReonicPhotoEvidence | ReonicSegmentEvidence;
 
 export type ReonicItem = {
+  title?: string;
   value: string | string[] | null;
   status: ItemStatus;
   confidence?: number;
   evidence?: ReonicEvidence[];
   note?: string;
   edited_by_user?: true;
+  /** Image items with several upload slots: files per slot, keyed by Reonic part id */
+  parts?: Record<string, { title: string; value: string[]; status: ItemStatus }>;
 };
 
 export type ReonicFlag = {
@@ -91,13 +94,13 @@ export function toReonicFormat(args: {
     if (!r) {
       items[spec.id] =
         spec.type === "signature"
-          ? { value: null, status: "needs_human", note: "Signed by a human." }
-          : { value: emptyValue, status: "missing" };
+          ? { title: spec.label, value: null, status: "needs_human", note: "Signed by a human." }
+          : { title: spec.label, value: emptyValue, status: "missing" };
       continue;
     }
 
     const value = spec.type === "image" && Array.isArray(r.value) ? r.value.map(file) : r.value;
-    const item: ReonicItem = { value: value ?? emptyValue, status: r.status };
+    const item: ReonicItem = { title: spec.label, value: value ?? emptyValue, status: r.status };
     if (r.status !== "missing" && r.confidence > 0) item.confidence = Math.round(r.confidence * 100) / 100;
     // For photo slots the assigned files already are the evidence, as in Reonic's example.
     if (spec.type !== "image" && r.evidence.length > 0) item.evidence = evidenceOut(r);
@@ -105,6 +108,8 @@ export function toReonicFormat(args: {
     if (r.origin === "user") item.edited_by_user = true;
     items[spec.id] = item;
   }
+
+  mergeImageParts(checklist, items);
 
   const order = { high: 0, medium: 1, low: 2 } as const;
   const flagsOut: ReonicFlag[] = [...flags]
@@ -121,4 +126,34 @@ export function toReonicFormat(args: {
     flags: flagsOut,
     meta: { visit_id: visit.id, title: visit.title, checklist: visit.checklistId, exported_at: exportedAt },
   };
+}
+
+const SEVERITY: ItemStatus[] = ["conflict", "missing", "needs_human", "filled"];
+
+/**
+ * The compiler splits Image items with several upload slots into one task per slot.
+ * Reonic keys answers by item, so the slots are merged back: value = all files,
+ * status = the most severe slot status, parts = files per slot.
+ */
+function mergeImageParts(checklist: ItemSpec[], items: Record<string, ReonicItem>) {
+  const groups = new Map<string, ItemSpec[]>();
+  for (const spec of checklist) {
+    if (spec.type !== "image" || !spec.ref?.partId || spec.id === spec.ref.itemId) continue;
+    groups.set(spec.ref.itemId, [...(groups.get(spec.ref.itemId) ?? []), spec]);
+  }
+  for (const [itemId, slots] of groups) {
+    const parts: NonNullable<ReonicItem["parts"]> = {};
+    const values: string[] = [];
+    let status: ItemStatus = "filled";
+    for (const slot of slots) {
+      const it = items[slot.id];
+      delete items[slot.id];
+      if (!it) continue;
+      const v = Array.isArray(it.value) ? it.value : [];
+      values.push(...v);
+      parts[slot.ref!.partId!] = { title: slot.label, value: v, status: it.status };
+      if (SEVERITY.indexOf(it.status) < SEVERITY.indexOf(status)) status = it.status;
+    }
+    items[itemId] = { title: slots[0].parentLabel ?? slots[0].label, value: values, status, parts };
+  }
 }
