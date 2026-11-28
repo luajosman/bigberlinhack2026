@@ -1,0 +1,102 @@
+{
+  "about": "Test site visits built from the challenge data: one transcript plus photos chosen by us. The expected results were written from the transcripts and contact sheets before scoring. Photos are contact-sheet numbers (data/reonic-challenge/contact-sheets/photo-index.txt). Items are matched by checklist label; values: radio = exact option, checkbox = must include all listed, text = regex. Any expectation changed after a run carries 'revisedAfterRun' with the reason and the transcript segment.",
+  "cases": [
+    {
+      "id": "surprises",
+      "title": "Surprises: asbestos garage roof, old meter cabinet",
+      "transcript": "transcript-1.json",
+      "photos": [25, 13, 48, 46, 28, 45, 24, 7, 34, 20],
+      "story": "The expensive surprises from Reonic's brief. The consultant corrects the homeowner on the tile type and on the roof pitch; the service connection box is only photographed closed.",
+      "expect": {
+        "items": [
+          {
+            "label": "When should the project be carried out?",
+            "value": "In 4-6 months",
+            "revisedAfterRun": "Our key said 'As soon as possible' (segment 13). The pipeline answered 'In 4-6 months' and was right: in segment 295 the homeowner corrects it to 'Realistically, beginning of next year. So four, five, six months from now.'"
+          },
+          { "label": "Tile type", "value": "Frankfurt pan tile", "status": "filled" },
+          { "label": "Roof pitch", "text": "28" },
+          { "label": "Meter cabinet replacement", "value": "Yes" },
+          { "label": "How is hot water supplied?", "value": ["Hot water storage tank"] },
+          { "label": "How far is the heat pump's location from neighbouring buildings?", "value": "10-20 m" },
+          { "label": "Meter number", "text": "1\\s*ESY\\s*1161\\s*204\\s*937" },
+          { "label": "Meters need merging?", "value": "Yes" },
+          { "label": "Property type", "value": "Single-family house" },
+          { "label": "Existing PV system (incl. balcony solar)", "value": "No" }
+        ],
+        "missing": ["Details of the existing system (kWp, inverter type, year installed)"],
+        "flags": ["rule:asbestos", "rule:meter-cabinet", "rule:main-fuse"],
+        "notFlags": ["rule:ev", "rule:hp-distance", "rule:hot-water-tank"]
+      }
+    },
+    {
+      "id": "conflicts",
+      "title": "Conflicts: photo vs. homeowner, estimate vs. measurement",
+      "transcript": "transcript-3.json",
+      "photos": [5, 30, 45, 23, 13, 44, 42, 17, 34, 6, 28, 20],
+      "story": "Oil heating to heat pump. The homeowner says red clay pantiles, the photos show concrete tiles; the homeowner guesses six metres to the neighbour, the consultant measures 3.60 m; the roof pitch is corrected from forty to thirty-five degrees.",
+      "expect": {
+        "items": [
+          { "label": "Tile type", "status": "conflict" },
+          { "label": "Roof pitch", "text": "35" },
+          { "label": "How far is the heat pump's location from neighbouring buildings?", "value": "< 5 m" },
+          { "label": "How is hot water supplied?", "value": ["Hot water storage tank", "Instantaneous water heater"] },
+          { "label": "Is there a solar thermal system?", "value": "Yes" },
+          { "label": "Meter number", "text": "1\\s*ITR\\s*0057\\s*2148\\s*69" },
+          { "label": "Connection to the control box", "value": "EEBUS (digital)" },
+          { "label": "Customer's date of birth", "text": "1946" },
+          { "label": "Existing PV system (incl. balcony solar)", "value": "No" }
+        ],
+        "missing": ["Desired system size in kWp", "Details of the existing system (kWp, inverter type, year installed)"],
+        "flags": ["rule:meter-cabinet", "rule:hp-distance", "rule:narrow-access", "rule:main-fuse", "rule:existing-systems"],
+        "notFlags": ["rule:asbestos", "rule:ev"]
+      }
+    },
+    {
+      "id": "modern",
+      "title": "Modern house: no false alarms",
+      "transcript": "transcript-2.json",
+      "photos": [41, 39, 14, 11, 45, 9, 36, 17, 42, 22],
+      "story": "A renovated house with a modern meter cabinet that has free space, concrete Frankfurt pans and solar thermal. The pipeline must not raise the expensive-surprise flags here.",
+      "expect": {
+        "items": [
+          { "label": "Tile type", "value": "Frankfurt pan tile" },
+          { "label": "Roof pitch", "text": "40" },
+          { "label": "Is the building listed (heritage protection)?", "value": "No" },
+          { "label": "Can scaffolding be put up?", "value": "Yes" },
+          { "label": "Meter cabinet replacement", "value": "No" },
+          { "label": "Meters need merging?", "value": "Yes" },
+          { "label": "Is there a solar thermal system?", "value": "Yes" },
+          { "label": "How is hot water supplied?", "value": ["Hot water storage tank"] },
+          { "label": "When should the project be carried out?", "value": "In 2-3 months" },
+          {
+            "label": "Existing PV system (incl. balcony solar)",
+            "value": "Yes",
+            "revisedAfterRun": "Our key said 'No' (segment 83: 'No, nothing'). The pipeline answered 'Yes' and was right: in segment 84 the homeowner adds 'Jonas has that plug-in thing on his balcony', and the field explicitly includes balcony solar."
+          }
+        ],
+        "missing": [],
+        "flags": ["rule:existing-systems"],
+        "notFlags": ["rule:asbestos", "rule:meter-cabinet", "rule:hot-water-tank"]
+      }
+    },
+    {
+      "id": "gaps",
+      "title": "Gaps and bad photos",
+      "transcript": "transcript-2.json",
+      "photos": [20, 18, 48, 40, 27],
+      "story": "Same conversation as 'modern', but only weak or off-topic photos: blurry with a finger, glare on the meter, a dark closed connection box, a cabinet behind coats, a wallbox. The checklist must ask for the missing photos instead of filling slots from nothing.",
+      "expect": {
+        "items": [
+          { "label": "Photo of a roof tile", "status": "missing" },
+          { "label": "Current heating system", "status": "missing" },
+          { "label": "Photos of the solar thermal system", "status": "missing" }
+        ],
+        "missing": [],
+        "flags": ["rule:weak-photos", "rule:main-fuse"],
+        "flagText": ["Missing photo: .*Current heating system", "Missing photo: Photo of a roof tile"],
+        "notFlags": ["rule:asbestos"]
+      }
+    }
+  ]
+}

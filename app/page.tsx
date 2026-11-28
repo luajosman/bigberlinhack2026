@@ -90,7 +90,12 @@ export default function Home() {
           <h2 id="how-heading" className="text-sm font-medium text-ink">
             How it works
           </h2>
-          <p className="mt-1 text-sm text-zinc-500">Six stages. Every answer points back to a photo or a quote.</p>
+          <p className="mt-1 text-sm text-zinc-500">
+            Six stages. Every answer points back to a photo or a quote.{" "}
+            <Link href="/eval" className="text-ink underline decoration-zinc-300 underline-offset-4 hover:decoration-ink">
+              See how we test it
+            </Link>
+          </p>
           <ol className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {STAGES.map((s, i) => (
               <li key={s.title} className="border-t border-zinc-200 pt-4">
