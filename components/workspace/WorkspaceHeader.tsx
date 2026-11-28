@@ -1,6 +1,6 @@
-import { ChevronLeft, LoaderCircle, RefreshCw } from "lucide-react";
+import { ChevronLeft, LoaderCircle, Mic, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export type WorkspaceView = "checklist" | "photos";
@@ -14,6 +14,7 @@ export function WorkspaceHeader({
   photoAlerts,
   onRun,
   running = false,
+  liveHref,
 }: {
   title: string;
   date: string;
@@ -24,6 +25,8 @@ export function WorkspaceHeader({
   /** re-run the whole pipeline (stored visits only) */
   onRun?: () => void;
   running?: boolean;
+  /** the on-site voice copilot for this visit (stored visits only) */
+  liveHref?: string;
 }) {
   const viewSwitch = (stretch: boolean) => (
     <SegmentedControl
@@ -58,7 +61,13 @@ export function WorkspaceHeader({
 
         <div className="hidden sm:block">{viewSwitch(false)}</div>
 
-        <div className="flex min-w-8 items-center justify-end gap-5 sm:flex-1">
+        <div className="flex min-w-8 items-center justify-end gap-2 sm:flex-1">
+          {liveHref && (
+            <ButtonLink href={liveHref} variant="secondary" size="sm" aria-label="Open the live copilot">
+              <Mic />
+              <span className="hidden sm:inline">Live</span>
+            </ButtonLink>
+          )}
           {onRun && (
             <Button variant="secondary" size="sm" onClick={onRun} disabled={running} aria-label="Run the pipeline again">
               {running ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}

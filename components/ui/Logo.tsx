@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cx } from "@/lib/ui/meta";
 
 /** Viewfinder corners (capture) around an orange dot (the AI accent). */
 export function LogoMark({ className = "size-6" }: { className?: string }) {
@@ -11,12 +12,22 @@ export function LogoMark({ className = "size-6" }: { className?: string }) {
   );
 }
 
-export function Logo() {
+/** Mark, name and "for Reonic". `compact` keeps only the mark on phones, for headers that also carry navigation. */
+export function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5 rounded-md">
+    <span className="flex shrink-0 items-center gap-2.5">
       <LogoMark />
-      <span className="text-[15px] font-medium tracking-[-0.01em] text-ink">Site Visit Copilot</span>
+      <span className={cx("text-[15px] font-medium tracking-[-0.01em] text-ink", compact && "hidden sm:inline")}>Site Visit Copilot</span>
       <span className="hidden text-[13px] text-zinc-400 sm:inline">for Reonic</span>
+    </span>
+  );
+}
+
+/** The wordmark as a link to all visits. */
+export function Logo({ compact = false }: { compact?: boolean }) {
+  return (
+    <Link href="/" aria-label="Site Visit Copilot, all visits" className="shrink-0 rounded-md">
+      <Wordmark compact={compact} />
     </Link>
   );
 }

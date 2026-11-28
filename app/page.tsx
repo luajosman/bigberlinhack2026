@@ -1,11 +1,10 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SignOutButton } from "@/components/auth/SignOutButton";
 import { NewVisitForm } from "@/components/home/NewVisitForm";
 import { StoredVisits } from "@/components/home/StoredVisits";
 import { ButtonLink } from "@/components/ui/Button";
-import { Logo } from "@/components/ui/Logo";
+import { SiteHeader } from "@/components/ui/SiteHeader";
 import { demoChecklist, demoVisit } from "@/lib/demo/fixture";
 import { formatDate } from "@/lib/ui/meta";
 
@@ -25,19 +24,7 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Logo />
-        <div className="flex items-center gap-4">
-          <span className="hidden text-[13px] text-zinc-500 md:block">Reonic track · Big Berlin Hack 2026</span>
-          <Link href="/insights" className="text-[13px] text-zinc-500 hover:text-ink">
-            Insights
-          </Link>
-          <Link href="/eval" className="text-[13px] text-zinc-500 hover:text-ink">
-            Eval
-          </Link>
-          <SignOutButton />
-        </div>
-      </header>
+      <SiteHeader current="visits" tagline="Reonic track · Big Berlin Hack 2026" />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
         <section className="pb-16 pt-14 sm:pb-24 sm:pt-24">
