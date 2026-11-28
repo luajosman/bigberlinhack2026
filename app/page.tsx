@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import { NewVisitForm } from "@/components/home/NewVisitForm";
 import { StoredVisits } from "@/components/home/StoredVisits";
 import { ButtonLink } from "@/components/ui/Button";
@@ -26,7 +27,16 @@ export default function Home() {
     <div className="flex min-h-screen flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
         <Logo />
-        <span className="hidden text-[13px] text-zinc-500 md:block">Reonic track · Big Berlin Hack 2026</span>
+        <div className="flex items-center gap-4">
+          <span className="hidden text-[13px] text-zinc-500 md:block">Reonic track · Big Berlin Hack 2026</span>
+          <Link href="/insights" className="text-[13px] text-zinc-500 hover:text-ink">
+            Insights
+          </Link>
+          <Link href="/eval" className="text-[13px] text-zinc-500 hover:text-ink">
+            Eval
+          </Link>
+          <SignOutButton />
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
