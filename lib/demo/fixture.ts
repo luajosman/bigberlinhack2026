@@ -358,7 +358,7 @@ const flags: Flag[] = [
 
 export const demoVisit: Visit = {
   id: "demo",
-  title: "Keller residence",
+  title: "Sample visit (mock data)",
   checklistId: "example",
   createdAt: t,
   photos,

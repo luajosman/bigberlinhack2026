@@ -13,12 +13,19 @@ import { PhotosView } from "./photos/PhotosView";
 import type { UiPhoto } from "./photos/PhotoView";
 import { FlagsPanel, type FlagState } from "./rail/FlagsPanel";
 import { TranscriptPanel } from "./rail/TranscriptPanel";
+import { RunProgress, type RunStage, type RunState } from "./RunProgress";
 import { WorkspaceHeader, type WorkspaceView } from "./WorkspaceHeader";
 
 const asArray = (v: ItemValue | undefined): string[] => (Array.isArray(v) ? v : []);
 
+/**
+ * The checklist workspace. Two modes:
+ * - stored visits (photoBase set): every edit, photo and acknowledgement goes through the API; the server
+ *   recomputes the flags and returns them, so what you see is what the planner gets
+ * - the in-code demo visit: everything stays local in the browser
+ */
 export function Workspace({
-  visit,
+  visit: initialVisit,
   checklist,
   photoSubjects,
   photoBase,
@@ -29,38 +36,54 @@ export function Workspace({
   /** URL prefix for stored photos, e.g. /api/visits/<id>/photos; absent for the in-code demo visit */
   photoBase?: string;
 }) {
+  const persisted = !!photoBase;
+  const apiBase = `/api/visits/${initialVisit.id}`;
   const blocks = useMemo(() => groupChecklist(checklist), [checklist]);
   const fillable = useMemo(() => checklist.filter(isFillable), [checklist]);
   const imageItems = useMemo(() => checklist.filter((i) => i.type === "image"), [checklist]);
-
-  const [view, setView] = useState<WorkspaceView>("checklist");
-  const [results, setResults] = useState<Record<string, ItemResult>>(visit.results);
-  const [photos, setPhotos] = useState<UiPhoto[]>(() =>
-    visit.photos.map((p) => ({ ...p, subject: photoSubjects[p.id], url: photoBase && p.file ? `${photoBase}/${p.id}` : undefined })),
+  const toUiPhotos = useCallback(
+    (v: Visit): UiPhoto[] => v.photos.map((p) => ({ ...p, subject: photoSubjects[p.id], url: photoBase && p.file ? `${photoBase}/${p.id}` : undefined })),
+    [photoBase, photoSubjects],
   );
-  const [acknowledged, setAcknowledged] = useState<Set<string>>(() => new Set());
+
+  const [visit, setVisit] = useState<Visit>(initialVisit);
+  const [view, setView] = useState<WorkspaceView>("checklist");
+  const [results, setResults] = useState<Record<string, ItemResult>>(initialVisit.results);
+  const [photos, setPhotos] = useState<UiPhoto[]>(() => toUiPhotos(initialVisit));
+  const [acknowledged, setAcknowledged] = useState<Set<string>>(() => new Set(initialVisit.acknowledgedFlagIds ?? []));
+  /** flags that disappeared after a server update: shown as resolved */
+  const [resolvedFlags, setResolvedFlags] = useState<Flag[]>([]);
   const [selectedId, setSelectedId] = useState<string>(
-    () => fillable.find((i) => visit.results[i.id]?.status === "conflict")?.id ?? fillable[0]?.id,
+    () => fillable.find((i) => initialVisit.results[i.id]?.status === "conflict")?.id ?? fillable[0]?.id,
   );
   const [rightTab, setRightTab] = useState<"flags" | "transcript">("flags");
   const [highlightSeg, setHighlightSeg] = useState<string | null>(null);
   const [activeFlagId, setActiveFlagId] = useState<string | null>(null);
   const [modal, setModal] = useState<{ photoId: string; factKey?: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [run, setRun] = useState<RunState | null>(null);
+
+  const showToast = useCallback((text: string, ms = 2800) => {
+    setToast(text);
+    window.setTimeout(() => setToast((t) => (t === text ? null : t)), ms);
+  }, []);
 
   // ---- derived state -------------------------------------------------------
+  const resolvedIds = useMemo(() => new Set(resolvedFlags.map((f) => f.id)), [resolvedFlags]);
+  const allFlags = useMemo(() => [...visit.flags, ...resolvedFlags.filter((r) => !visit.flags.some((f) => f.id === r.id))], [visit.flags, resolvedFlags]);
   const stateOf = useCallback(
     (f: Flag): FlagState => {
       if (acknowledged.has(f.id)) return "acknowledged";
+      if (persisted) return resolvedIds.has(f.id) ? "resolved" : "open";
       if (f.kind === "missing" || f.kind === "conflict") {
         const done = f.itemIds.every((id) => results[id]?.status === "filled" && !isEmptyValue(results[id]?.value));
         if (done) return "resolved";
       }
       return "open";
     },
-    [acknowledged, results],
+    [acknowledged, persisted, resolvedIds, results],
   );
-  const openFlags = visit.flags.filter((f) => stateOf(f) === "open");
+  const openFlags = allFlags.filter((f) => stateOf(f) === "open");
 
   const counts = useMemo(() => {
     const c: Record<ItemStatus, number> = { filled: 0, missing: 0, conflict: 0, needs_human: 0 };
@@ -85,15 +108,102 @@ export function Workspace({
   useEffect(() => {
     const diff = prevOpen.current - openFlags.length;
     prevOpen.current = openFlags.length;
-    if (diff > 0) {
-      setToast(`Checklist updated · ${diff} flag${diff > 1 ? "s" : ""} resolved`);
-      const t = setTimeout(() => setToast(null), 2500);
-      return () => clearTimeout(t);
+    if (diff > 0 && !run?.running) showToast(`Checklist updated · ${diff} flag${diff > 1 ? "s" : ""} resolved`);
+  }, [openFlags.length, run?.running, showToast]);
+
+  // ---- server sync ----------------------------------------------------------
+  const visitRef = useRef(visit);
+  useEffect(() => {
+    visitRef.current = visit;
+  }, [visit]);
+
+  const applyServerFlags = useCallback((next: Flag[]) => {
+    const removed = visitRef.current.flags.filter((f) => !next.some((n) => n.id === f.id));
+    setResolvedFlags((r) => {
+      const byId = new Map(r.map((f) => [f.id, f]));
+      for (const f of removed) byId.set(f.id, f);
+      for (const n of next) byId.delete(n.id);
+      return [...byId.values()];
+    });
+    setVisit((prev) => ({ ...prev, flags: next }));
+  }, []);
+
+  const loadFromServer = useCallback(
+    (v: Visit) => {
+      setVisit(v);
+      setResults(v.results);
+      setPhotos(toUiPhotos(v));
+      setAcknowledged(new Set(v.acknowledgedFlagIds ?? []));
+      setResolvedFlags([]);
+    },
+    [toUiPhotos],
+  );
+
+  const patchItem = useCallback(
+    async (itemId: string, body: { action: "set"; value: ItemValue } | { action: "confirm" } | { action: "revert" }) => {
+      try {
+        const res = await fetch(`${apiBase}/items/${encodeURIComponent(itemId)}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText);
+        const out = (await res.json()) as { results: Record<string, ItemResult>; flags: Flag[] };
+        setResults((prev) => ({ ...prev, ...out.results }));
+        applyServerFlags(out.flags);
+      } catch (err) {
+        showToast(`Could not save: ${(err as Error).message}`, 4000);
+      }
+    },
+    [apiBase, applyServerFlags, showToast],
+  );
+
+  const startRun = useCallback(async () => {
+    const startedAt = Date.now();
+    setRun({ running: true, startedAt, stages: {} });
+    try {
+      const res = await fetch(`${apiBase}/run`, { method: "POST" });
+      if (!res.ok || !res.body) throw new Error(res.statusText);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      let failed: string | undefined;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const events = buf.split("\n\n");
+        buf = events.pop() ?? "";
+        for (const chunk of events) {
+          const line = chunk.split("\n").find((l) => l.startsWith("data: "));
+          if (!line) continue;
+          const e = JSON.parse(line.slice(6)) as { stage: string; status: "start" | "progress" | "done"; detail?: string };
+          if (e.stage === "error") failed = e.detail;
+          else if (e.stage !== "save") {
+            setRun((r) => (r ? { ...r, stages: { ...r.stages, [e.stage as RunStage]: { status: e.status, detail: e.detail ?? r.stages[e.stage as RunStage]?.detail } } } : r));
+          }
+        }
+      }
+      if (failed) throw new Error(failed);
+      const data = (await (await fetch(apiBase)).json()) as { visit: Visit };
+      loadFromServer(data.visit);
+      setRun((r) => (r ? { ...r, running: false, seconds: (Date.now() - startedAt) / 1000 } : r));
+    } catch (err) {
+      setRun((r) => (r ? { ...r, running: false, error: (err as Error).message } : r));
     }
-  }, [openFlags.length]);
+  }, [apiBase, loadFromServer]);
+
+  // A stored visit that never ran fills itself as soon as it's opened.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (persisted && !initialVisit.lastRunId && !autoRan.current) {
+      autoRan.current = true;
+      void startRun();
+    }
+  }, [persisted, initialVisit.lastRunId, startRun]);
 
   // ---- actions --------------------------------------------------------------
-  const setValue = (itemId: string, value: ItemValue) =>
+  const setValue = (itemId: string, value: ItemValue) => {
     setResults((prev) => {
       const base: ItemResult = prev[itemId] ?? { itemId, value: null, status: "missing", confidence: 0, evidence: [], origin: "pipeline", updatedAt: "" };
       return {
@@ -101,38 +211,77 @@ export function Workspace({
         [itemId]: { ...base, value, status: isEmptyValue(value) ? "missing" : "filled", origin: "user", confidence: 1, updatedAt: new Date().toISOString() },
       };
     });
+    if (persisted) void patchItem(itemId, { action: "set", value });
+  };
 
-  const confirm = (itemId: string) =>
+  const confirm = (itemId: string) => {
     setResults((prev) => ({ ...prev, [itemId]: { ...prev[itemId], status: "filled", origin: "user", updatedAt: new Date().toISOString() } }));
+    if (persisted) void patchItem(itemId, { action: "confirm" });
+  };
 
-  const revert = (itemId: string) =>
+  const revert = (itemId: string) => {
+    if (persisted) {
+      void patchItem(itemId, { action: "revert" });
+      return;
+    }
     setResults((prev) => {
       const next = { ...prev };
-      if (visit.results[itemId]) next[itemId] = visit.results[itemId];
+      if (initialVisit.results[itemId]) next[itemId] = initialVisit.results[itemId];
       else delete next[itemId];
       return next;
     });
+  };
 
   const toggleSlot = (photoId: string, slotId: string) => {
     const cur = asArray(results[slotId]?.value);
     setValue(slotId, cur.includes(photoId) ? cur.filter((x) => x !== photoId) : [...cur, photoId]);
   };
 
-  const addPhotos = (files: FileList) => {
-    const maxId = Math.max(0, ...photos.map((p) => Number(p.id.replace(/\D/g, "")) || 0));
-    const added: UiPhoto[] = Array.from(files).map((f, i) => ({
-      id: `p${String(maxId + i + 1).padStart(2, "0")}`,
-      originalName: f.name,
-      file: "",
-      sha256: "",
-      width: 0,
-      height: 0,
-      addedAt: new Date().toISOString(),
-      url: URL.createObjectURL(f),
-      subject: "other",
-    }));
-    setPhotos((p) => [...p, ...added]);
-    if (added[0]) setModal({ photoId: added[0].id });
+  const addPhotos = async (files: FileList) => {
+    if (!persisted) {
+      const maxId = Math.max(0, ...photos.map((p) => Number(p.id.replace(/\D/g, "")) || 0));
+      const added: UiPhoto[] = Array.from(files).map((f, i) => ({
+        id: `p${String(maxId + i + 1).padStart(2, "0")}`,
+        originalName: f.name,
+        file: "",
+        sha256: "",
+        width: 0,
+        height: 0,
+        addedAt: new Date().toISOString(),
+        url: URL.createObjectURL(f),
+        subject: "other",
+      }));
+      setPhotos((p) => [...p, ...added]);
+      if (added[0]) setModal({ photoId: added[0].id });
+      return;
+    }
+    const form = new FormData();
+    for (const f of Array.from(files)) form.append("photos", f);
+    setToast(`Analysing ${files.length} photo${files.length > 1 ? "s" : ""}…`);
+    try {
+      const res = await fetch(`${apiBase}/photos`, { method: "POST", body: form });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText);
+      const out = (await res.json()) as { visit: Visit; added: string[] };
+      setResults(out.visit.results);
+      setPhotos(toUiPhotos(out.visit));
+      setVisit((prev) => ({ ...out.visit, flags: prev.flags }));
+      applyServerFlags(out.visit.flags);
+      setToast(null);
+      if (out.added[0]) setModal({ photoId: out.added[0] });
+    } catch (err) {
+      showToast(`Upload failed: ${(err as Error).message}`, 4000);
+    }
+  };
+
+  const acknowledge = (f: Flag) => {
+    setAcknowledged((s) => new Set(s).add(f.id));
+    if (persisted) {
+      void fetch(`${apiBase}/flags/${encodeURIComponent(f.id)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ acknowledged: true }),
+      }).catch(() => showToast("Could not save the acknowledgement", 4000));
+    }
   };
 
   const selectItem = (itemId: string) => {
@@ -159,7 +308,7 @@ export function Workspace({
       results,
       photos,
       observations: visit.observations,
-      flags: visit.flags.filter((f) => stateOf(f) !== "resolved"),
+      flags: allFlags.filter((f) => stateOf(f) !== "resolved"),
       acknowledgedFlagIds: acknowledged,
       exportedAt: new Date().toISOString(),
     });
@@ -185,6 +334,8 @@ export function Workspace({
         counts={counts}
         total={fillable.length}
         onExport={exportJson}
+        onRun={persisted ? () => void startRun() : undefined}
+        running={!!run?.running}
       />
 
       {/* Both views stay mounted so filters, collapsed sections and scroll positions survive switching. */}
@@ -207,10 +358,10 @@ export function Workspace({
               photos={photos}
               observations={visit.observations}
               sources={visit.sources}
-              flags={visit.flags.filter((f) => f.itemIds.includes(selected.id) && stateOf(f) === "open")}
+              flags={allFlags.filter((f) => f.itemIds.includes(selected.id) && stateOf(f) === "open")}
               onChange={(v) => setValue(selected.id, v)}
               onConfirm={() => confirm(selected.id)}
-              onRevert={results[selected.id]?.origin === "user" && visit.results[selected.id] ? () => revert(selected.id) : null}
+              onRevert={results[selected.id]?.origin === "user" && (persisted || initialVisit.results[selected.id]) ? () => revert(selected.id) : null}
               onOpenPhoto={(photoId, factKey) => setModal({ photoId, factKey })}
               onShowSegment={showSegment}
               onSelectFlag={selectFlag}
@@ -236,13 +387,7 @@ export function Workspace({
           </div>
           <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
             {rightTab === "flags" ? (
-              <FlagsPanel
-                flags={visit.flags}
-                stateOf={stateOf}
-                activeFlagId={activeFlagId}
-                onSelect={selectFlag}
-                onAcknowledge={(f) => setAcknowledged((s) => new Set(s).add(f.id))}
-              />
+              <FlagsPanel flags={allFlags} stateOf={stateOf} activeFlagId={activeFlagId} onSelect={selectFlag} onAcknowledge={acknowledge} />
             ) : (
               <TranscriptPanel sources={visit.sources} usedSegmentIds={usedSegmentIds} highlightId={highlightSeg} />
             )}
@@ -258,7 +403,7 @@ export function Workspace({
           results={results}
           slotsOf={slotsOf}
           onOpen={(photoId) => setModal({ photoId })}
-          onAdd={addPhotos}
+          onAdd={(files) => void addPhotos(files)}
         />
       </main>
 
@@ -273,6 +418,8 @@ export function Workspace({
           onClose={() => setModal(null)}
         />
       )}
+
+      {run && <RunProgress run={run} onClose={() => setRun(null)} />}
 
       {toast && (
         <div role="status" className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white shadow-lg">

@@ -93,6 +93,37 @@ test("domain rules fire on the expensive surprises, with evidence", () => {
   assert.match(byId.get("rule:weak-photos")!.text, /p03/);
 });
 
+test("main fuse: a closed box photo still leaves the rating unknown; a readable rating clears it", () => {
+  const closedBox = {
+    ...ctx,
+    observations: { ...ctx.observations, p04: obs("p04", ["hak"], [["cover_closed", "yes"]]) },
+    results: { ...ctx.results, hak: r("hak", ["p04"]) },
+  };
+  const f = runRules(closedBox).find((x) => x.id === "rule:main-fuse")!;
+  assert.match(f.text, /not readable/);
+  assert.deepEqual(f.evidence.map((e) => e.type === "photo" && e.photoId), ["p04"]);
+
+  const readable = { ...closedBox, observations: { ...closedBox.observations, p05: obs("p05", ["hak"], [["main_fuse_rating", "3 x 35 A"]]) } };
+  assert.ok(!runRules(readable).some((x) => x.id === "rule:main-fuse"));
+});
+
+test("a negated EV statement raises no EV flag", () => {
+  const noEv = { ...ctx, facts: [{ ...ctx.facts[0], fact: "No electric vehicle or wallbox is currently planned." }] };
+  assert.ok(!runRules(noEv).some((x) => x.id === "rule:ev"));
+});
+
+test("coverage: no missing-photo flag for something answered 'No' in the same segment", () => {
+  const extra = [
+    spec("st-q", "radio", "Is there a solar thermal system?", { options: ["Yes", "No"], segmentId: "s9" }),
+    spec("st-photo", "image", "Photos of the solar thermal system", { segmentId: "s9" }),
+  ];
+  const base = { ...ctx, checklist: [...ctx.checklist, ...extra] };
+  const flagged = (answer: string) =>
+    coverageFlags({ ...base, results: { ...ctx.results, "st-q": r("st-q", answer) } }, new Set()).some((f) => f.id === "missing-photo:st-photo");
+  assert.equal(flagged("No"), false);
+  assert.equal(flagged("Yes"), true);
+});
+
 test("rules stay quiet without evidence", () => {
   const quiet = runRules({ ...ctx, observations: { p09: obs("p09", [], [["rcd_present", "no"]]) }, results: {}, facts: [] });
   const ids = quiet.map((f) => f.id);
