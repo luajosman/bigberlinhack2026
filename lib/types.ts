@@ -2,8 +2,9 @@ import { z } from "zod";
 
 /**
  * Shared contract between pipeline stages, API routes and UI.
- * ItemSpec is our internal, schema-agnostic view of a checklist item;
- * lib/checklist/compile.ts maps Reonic's schema.json onto it.
+ * ItemSpec is our internal, schema-agnostic view of a checklist task;
+ * lib/checklist/compile.ts maps Reonic's checklist format (checklist.types.ts) onto it.
+ * Every Image *part* becomes its own photo-slot ItemSpec, because in Reonic each slot is a task of its own.
  */
 
 export const ItemType = z.enum([
@@ -17,21 +18,66 @@ export const ItemType = z.enum([
 ]);
 export type ItemType = z.infer<typeof ItemType>;
 
+/** "Show/hide this block, segment or item depending on whether part X of item Y is filled." */
+export const Condition = z.object({
+  scope: z.enum(["block", "segment", "item"]),
+  action: z.enum(["show", "hide"]),
+  itemId: z.string(),
+  partId: z.string(),
+  filled: z.boolean(),
+});
+export type Condition = z.infer<typeof Condition>;
+
+/** An option of a Radio/Checkbox item, with Reonic's part id (conditions reference it). */
+export const ItemPart = z.object({
+  id: z.string(),
+  text: z.string(),
+  required: z.boolean().optional(),
+});
+export type ItemPart = z.infer<typeof ItemPart>;
+
 export const ItemSpec = z.object({
   id: z.string(),
   type: ItemType,
   label: z.string(),
+  /** option texts (radio/checkbox); values are stored as these texts */
   options: z.array(z.string()).optional(),
+  /** the same options with Reonic part ids */
+  parts: z.array(ItemPart).optional(),
   blockId: z.string(),
   blockTitle: z.string(),
   segmentId: z.string(),
   segmentTitle: z.string(),
+  /** nearest Title item above this one in the segment, e.g. "Scaffolding" */
+  heading: z.string().optional(),
   hint: z.string().optional(),
   required: z.boolean().optional(),
-  /** Raw condition from the schema; evaluated by lib/checklist/conditions.ts */
-  condition: z.unknown().optional(),
+  /** where this spec comes from in Reonic's checklist; partId is set for photo slots */
+  ref: z.object({ itemId: z.string(), partId: z.string().optional() }).optional(),
+  /** photo slots: the Reonic item title the slot belongs to, and limits */
+  parentLabel: z.string().optional(),
+  maxAttachments: z.number().optional(),
+  /** freetext: expects a short, single-line answer */
+  singleLine: z.boolean().optional(),
+  /** signature: who signs */
+  signer: z.enum(["User", "Customer", "Other"]).optional(),
+  /** all conditions from the block, segment and item; every one must allow the item to be visible */
+  conditions: z.array(Condition).optional(),
+  /** items asking the same question in different blocks share a key and get one answer */
+  dedupeKey: z.string().optional(),
 });
 export type ItemSpec = z.infer<typeof ItemSpec>;
+
+export const CompiledChecklist = z.object({
+  id: z.string(),
+  name: z.string().optional(),
+  /** Reonic project stage, e.g. h360Offer */
+  stage: z.string(),
+  items: z.array(ItemSpec),
+  /** Description items: instructions for whoever fills out the segment */
+  notes: z.array(z.object({ segmentId: z.string(), text: z.string() })),
+});
+export type CompiledChecklist = z.infer<typeof CompiledChecklist>;
 
 /** Normalized bounding box, Gemini convention: [ymin, xmin, ymax, xmax] in 0..1000 */
 export const Box = z.tuple([z.number(), z.number(), z.number(), z.number()]);
@@ -129,11 +175,16 @@ export const Segment = z.object({
 export type Segment = z.infer<typeof Segment>;
 
 export const SourceKind = z.enum(["transcript", "voice_note", "live_voice", "sms", "email"]);
+export const SpeakerRole = z.enum(["consultant", "homeowner", "other"]);
+export type SpeakerRole = z.infer<typeof SpeakerRole>;
+
 export const Source = z.object({
   id: z.string(),
   kind: SourceKind,
   label: z.string(),
   segments: z.array(Segment),
+  /** Reonic transcripts only name "Speaker 1", "Speaker 2", …; roles are inferred in the source pass */
+  speakerRoles: z.record(z.string(), SpeakerRole).optional(),
 });
 export type Source = z.infer<typeof Source>;
 

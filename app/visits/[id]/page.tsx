@@ -16,5 +16,13 @@ async function VisitLoader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const data = await loadVisit(id);
   if (!data) notFound();
-  return <Workspace visit={data.visit} checklist={data.checklist} photoSubjects={id === "demo" ? demoPhotoSubjects : {}} />;
+  const isDemo = id === "demo";
+  return (
+    <Workspace
+      visit={data.visit}
+      checklist={data.checklist}
+      photoSubjects={isDemo ? demoPhotoSubjects : {}}
+      photoBase={isDemo ? undefined : `/api/visits/${id}/photos`}
+    />
+  );
 }

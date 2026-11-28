@@ -21,10 +21,13 @@ export function Workspace({
   visit,
   checklist,
   photoSubjects,
+  photoBase,
 }: {
   visit: Visit;
   checklist: ItemSpec[];
   photoSubjects: Record<string, string>;
+  /** URL prefix for stored photos, e.g. /api/visits/<id>/photos; absent for the in-code demo visit */
+  photoBase?: string;
 }) {
   const blocks = useMemo(() => groupChecklist(checklist), [checklist]);
   const fillable = useMemo(() => checklist.filter(isFillable), [checklist]);
@@ -32,7 +35,9 @@ export function Workspace({
 
   const [view, setView] = useState<WorkspaceView>("checklist");
   const [results, setResults] = useState<Record<string, ItemResult>>(visit.results);
-  const [photos, setPhotos] = useState<UiPhoto[]>(() => visit.photos.map((p) => ({ ...p, subject: photoSubjects[p.id] })));
+  const [photos, setPhotos] = useState<UiPhoto[]>(() =>
+    visit.photos.map((p) => ({ ...p, subject: photoSubjects[p.id], url: photoBase && p.file ? `${photoBase}/${p.id}` : undefined })),
+  );
   const [acknowledged, setAcknowledged] = useState<Set<string>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string>(
     () => fillable.find((i) => visit.results[i.id]?.status === "conflict")?.id ?? fillable[0]?.id,
