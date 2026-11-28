@@ -1,7 +1,7 @@
 import { Circle, CircleCheck, LoaderCircle, TriangleExclamationPoint, X } from "lucide-react";
 import { cx } from "@/lib/ui/meta";
 
-export type RunStage = "photos" | "sources" | "fuse" | "validate" | "flags";
+export type RunStage = "photos" | "sources" | "fuse" | "validate" | "flags" | "research";
 export type RunState = {
   running: boolean;
   startedAt: number;
@@ -16,6 +16,7 @@ const STEPS: { stage: RunStage; label: string; sub: string }[] = [
   { stage: "fuse", label: "Cross-checking", sub: "Photos against conversation, per section" },
   { stage: "validate", label: "Validating", sub: "No evidence, no answer" },
   { stage: "flags", label: "Flagging", sub: "Rules, gaps, AI review" },
+  { stage: "research", label: "Researching", sub: "Rules and subsidies on the web, cited (Tavily)" },
 ];
 
 /** Live progress of a pipeline run, fed by the server-sent events of /api/visits/[id]/run. */
