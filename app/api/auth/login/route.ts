@@ -17,6 +17,11 @@ export async function POST(req: Request) {
   }
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Enter email and password." }, { status: 400 });
+  // per account as well: the IP key relies on x-forwarded-for, which a client can vary
+  if (rateLimited(`login-user:${parsed.data.email.trim().toLowerCase()}`, 10, 15 * 60_000)) {
+    track("security_events", { event: "login_rate_limited", user: parsed.data.email.slice(0, 80), ip_hash: ip, ok: 0, details: "account" });
+    return Response.json({ error: "Too many attempts. Try again in a few minutes." }, { status: 429 });
+  }
 
   const user = await checkPassword(parsed.data.email, parsed.data.password);
   if (!user) {

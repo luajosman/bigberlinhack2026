@@ -1,4 +1,4 @@
-import { filesFrom, handle } from "@/lib/api";
+import { assertBodySize, filesFrom, handle } from "@/lib/api";
 import { HttpError } from "@/lib/pipeline/incremental";
 import { listVisits } from "@/lib/store";
 import { MAX_PHOTOS, MAX_TRANSCRIPT_BYTES, createVisit, parseTranscript } from "@/lib/visits/create";
@@ -10,6 +10,7 @@ export async function GET() {
 /** Create a visit from an upload: title, photos[], optional transcript (.json in Reonic's format or .txt). */
 export async function POST(req: Request) {
   return handle(async () => {
+    assertBodySize(req, 600 * 1024 * 1024);
     const form = await req.formData();
     const title = String(form.get("title") ?? "").slice(0, 120);
     const photos = await filesFrom(form, "photos");

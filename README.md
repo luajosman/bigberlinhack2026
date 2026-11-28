@@ -122,7 +122,7 @@ Test visits: *surprises* (asbestos, old meter cabinet), *conflicts* (photo vs. h
 | **Vonage** | Two-factor sign-in: password + Verify v2 code (SMS, voice-call fallback); step-limited and rate-limited | built; needs a Vonage application (dev mode without it) |
 | **ClickHouse** | Event store for every model call, answer, flag, edit, sign-in and eval metric; `/insights` with SQL over it (latency quantiles per stage, latest answer per field, what consultants miss most across visits, access audit) | built; local JSONL fallback until a service is configured |
 | **Tavily** | Planner research brief: one search per topic the visit raises (Germany-boosted, advanced depth, cached by request), turned into cited planning points on the flags and a fact-check of what was said about rules, amounts and subsidies. Only a postcode or town is ever sent, never names or addresses | built; needs `TAVILY_API_KEY` (skipped without it) |
-| **Aikido** | Security scanning of this repository | planned |
+| **Aikido** | Security scanning of this repository; findings and fixes are tracked in [SECURITY.md](SECURITY.md) | hardening pass done (CSP, origin check, rate and size limits); scan pending until the repository is connected |
 
 ---
 
@@ -184,6 +184,9 @@ Customer photos and conversations are personal data.
 - All API input is validated with zod; visit and photo ids are validated against path traversal; errors never include paths or stack traces.
 - API keys stay on the server; the browser gets single-use Gradium tokens only.
 - `.env*`, private keys, the challenge data and all visit data are excluded from git.
+- A Content-Security-Policy and hardening headers on every route; API writes from other sites are refused.
+
+Threat model, the hardening pass, known limitations and the Aikido scan: [SECURITY.md](SECURITY.md).
 
 ---
 
