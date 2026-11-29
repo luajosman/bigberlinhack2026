@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 
 export const metadata: Metadata = {
-  title: "Not found · Site Visit Copilot",
+  title: "Not found · EasySite",
 };
 
 /**

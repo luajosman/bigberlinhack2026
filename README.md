@@ -1,31 +1,46 @@
-# Site Visit Copilot
+# EasySite
 
 **From site-visit photos and a conversation to a filled-out installer checklist, with evidence for every answer and flags for what's missing, contradictory or easy to overlook.**
 
 Built for the Reonic track at Big Berlin Hack 2026. After visiting a home, an installer's consultant fills out a checklist in Reonic: roof, meter cabinet, heating, where a heat pump could go, what the customer wants. Planners design the solar, battery and heat pump system from it. Filling it by hand is slow, and the expensive things slip through: an outdated meter cabinet, an asbestos roof, a photo nobody took. They surface later, as a second visit or a surprise on installation day.
 
-Site Visit Copilot takes the unsorted photos and the meeting transcript (or the consultant's voice, live on site), fills the checklist, shows where every answer comes from, and flags the gaps.
+EasySite takes the unsorted photos and the meeting transcript (or the consultant's voice, live on site), fills the checklist, shows where every answer comes from, and flags the gaps.
+
+![Workspace of the Keller residence test visit: checklist on the left, an answer with its sources in the middle, flags on the right](docs/screenshots/workspace.jpg)
+
+*The Keller residence test visit. Left: the checklist. Middle: one answer with its sources, a consultant quote and the meter cabinet photo with the box where Gemini found the evidence. Right: the flags, led by the possible asbestos roof and the outdated meter cabinet.*
 
 | Reonic's criterion | Where to look |
 |---|---|
-| Technical depth | [How it works](#how-it-works): six stages, two of them pure code · [How we know it works](#how-we-know-it-works): eval with expected results, 13 unit tests |
+| Technical depth | [How it works](#how-it-works): seven stages (the last one, research, optional), two of them pure code · [How we know it works](#how-we-know-it-works): eval with expected results, 22 unit tests |
 | User fit | [Review workflow](#review-workflow): numbered evidence on photos and quotes, accept / edit / follow up, edits locked against re-runs |
 | Business impact | [Value for installers](#value-for-installers) |
-| Execution and demo | [The demo in five steps](#the-demo-in-five-steps), `/eval` |
+| Execution and demo | [The 5-minute demo](#the-5-minute-demo), `/eval` |
 | README: setup, pipeline design, known limitations | [Quick start](#quick-start) · [How it works](#how-it-works) · [Known limitations](#known-limitations) |
 
 ---
 
-## The demo in five steps
+## The 5-minute demo
 
 | Reonic's demo step | In the app |
 |---|---|
 | 1. A visit happens | Upload photos + transcript on the start page, or open **Live** and talk on site |
-| 2. The checklist fills itself | The visit opens and runs the pipeline with live progress (photos → conversation → cross-check → validate → flags) |
+| 2. The checklist fills itself | The visit opens and runs the pipeline with live progress (photos → conversation → cross-check → validate → flags → research) |
 | 3. Gaps and conflicts get fixed | Review each answer (accept / edit / follow up), resolve conflicts, add the missing photo; the checklist and flags update in seconds |
 | 4. How you know it works | `/eval`: test visits with expected results, a 48-photo benchmark, known failures |
 
-**Demo visit "Keller residence"** (transcript 1 + 10 challenge photos) shows the classics: a corrugated fibre cement garage roof (possible asbestos, high), an old meter cabinet with a wooden board and screw-in fuses (high), a consultant correcting the homeowner on the tile type, and a service connection box photographed closed. Uploading the open box photo during the demo lets Gemini read "3 x 35 A" and clears the main-fuse flag in about 6 seconds.
+**Demo visit "Keller residence"** (transcript 1 + 10 challenge photos) shows the classics: a corrugated fibre cement garage roof (possible asbestos, high), an old meter cabinet with a wooden board and screw-in fuses (high), a consultant correcting the homeowner on the tile type, and a service connection box photographed closed. Uploading the open box photo during the demo lets Gemini read "3 x 35 A" and clears the main-fuse flag in about 10 seconds. A fresh run of this visit takes about 3 minutes, so run it once before presenting; afterwards it opens instantly from cache.
+
+### Screenshots
+
+| | |
+|---|---|
+| ![Tile type marked as a conflict, with photo and homeowner evidence](docs/screenshots/conflict.jpg) | ![Photo detail with the facts Gemini read and their bounding boxes](docs/screenshots/photo-detail.jpg) |
+| **Conflicts stay visible.** The homeowner says clay pantiles, three photos show concrete Frankfurt pan tiles. The field is marked as a conflict, both sides are cited, and the note says how to settle it. | **Facts with bounding boxes.** Every fact read from a photo, with the box where the model found it and a confidence. What the photo does *not* show is listed too. |
+| ![Roof pitch answer with the consultant's quote highlighted in the transcript](docs/screenshots/transcript.jpg) | ![Photos sorted into checklist slots with quality issues marked](docs/screenshots/photos.jpg) |
+| **Quotes you can check.** The consultant's drone measurement (28°) replaces their earlier estimate. The quote is highlighted in the transcript with speaker and time. | **Photos sorted into slots.** Quality problems such as blurry or cut-off photos are marked on the photo itself. |
+
+All screenshots show test visits built from the AI-generated challenge data, run through the full pipeline.
 
 ---
 
@@ -56,7 +71,7 @@ edit / new photo / voice note ─► incremental update of only what changed
 
 Model choices were made on evidence: `scripts/compare-models.ts` and `scripts/compare-claims.ts` ran the candidates on real challenge data. Neon with low thinking reads a 300-segment conversation in 47 s instead of 143 s with the same key answers.
 
-**Speed.** A new visit takes about a minute end to end; every model call is cached by its exact input, so re-runs and the demo are instant. An edit recomputes the flags immediately, a new photo updates slots and flags in about 6 s, a voice note in about 8 s.
+**Speed.** A new visit takes about 3 minutes end to end: the Keller visit (10 photos, a conversation of 324 segments) took 2 min 45 s from upload to filled checklist, research included, with nothing cached. Every model call is cached by its exact input, so re-runs and the demo are instant. An edit recomputes the flags immediately, a new photo updates slots and flags in about 10 s, a voice note in about 8 s.
 
 ### Design principles
 
@@ -97,6 +112,8 @@ We have not yet measured time saved with real consultants (see [Known limitation
 
 `npm run eval` creates four test visits from the challenge data, runs the full pipeline from scratch and scores them against expected results written **before** the run. A benchmark labels all 48 challenge photos. Results are on `/eval`.
 
+![The eval page with the scores of the latest run](docs/screenshots/eval.jpg)
+
 | | Latest run |
 |---|---|
 | Fields correct | **32 / 32** |
@@ -109,7 +126,7 @@ We have not yet measured time saved with real consultants (see [Known limitation
 
 Test visits: *surprises* (asbestos, old meter cabinet), *conflicts* (photo vs. homeowner, estimate vs. measurement), *modern house* (must raise no false alarms), *gaps & bad photos* (must ask instead of guessing).
 
-**Honesty notes.** Two expectations in our key were wrong and the pipeline was right (a later correction of the timeline; a plug-in balcony module counts as existing PV); both are corrected in `eval/cases.json` with the reason and the transcript segment, and shown on `/eval`. Remaining photo misses are listed there too. 13 unit tests cover the compiler, conditions, quote verification, corrections, validation, rules and coverage (`npm test`).
+**Honesty notes.** Two expectations in our key were wrong and the pipeline was right (a later correction of the timeline; a plug-in balcony module counts as existing PV); both are corrected in `eval/cases.json` with the reason and the transcript segment, and shown on `/eval`. Remaining photo misses are listed there too. 22 unit tests cover the compiler, conditions, quote verification, corrections, validation, rules, coverage, and the research step's topic choice, location stripping and citation checks (`npm test`; 2 of them need the challenge data and are skipped without it).
 
 ---
 
@@ -197,6 +214,7 @@ Threat model, the hardening pass, known limitations and the Aikido scan: [SECURI
 ```
 app/                 pages (start, visits/[id], visits/[id]/live, eval, insights, login, verify) and API routes
 components/          workspace (checklist, photos, flags, research, transcript, review bar), live copilot, auth
+design-system/       tokens.css, usage guide and logos; aligned with Reonic's own system (Geist, ink on canvas, pills, sunset gradient for AI)
 lib/checklist/       stage 0: Reonic schema, compiler, conditions
 lib/pipeline/        stages 1–5, incremental updates, live voice
 lib/llm/gemini.ts    the single Gemini client: structured output, cache, retries, tracing

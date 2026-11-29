@@ -68,7 +68,7 @@ export function VerifyForm() {
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
           />
         </label>
-        {error && <p className="text-sm text-red-700">{error}</p>}
+        {error && <p className="text-sm text-rose-700">{error}</p>}
         {info && <p className="text-sm text-emerald-700">{info}</p>}
         <Button type="submit" disabled={busy || code.length < 4} className="mt-2 w-full">
           {busy ? <LoaderCircle className="animate-spin" /> : <ShieldCheck />}

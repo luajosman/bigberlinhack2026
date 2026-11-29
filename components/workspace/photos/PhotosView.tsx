@@ -40,7 +40,7 @@ export function PhotosView({
             <span className="mx-1.5 text-zinc-300">·</span>
             <span className={cx(unassigned.length > 0 && "text-accent-600")}>{unassigned.length} unassigned</span>
             <span className="mx-1.5 text-zinc-300">·</span>
-            <span className={cx(withIssues > 0 && "text-red-700")}>{withIssues} with quality issues</span>
+            <span className={cx(withIssues > 0 && "text-rose-700")}>{withIssues} with quality issues</span>
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>
@@ -133,7 +133,7 @@ function PhotoTile({ photo, observation, onOpen }: { photo: UiPhoto; observation
             title={issues.join(", ")}
             className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-800 shadow-sm"
           >
-            <span className="size-1.5 rounded-full bg-red-600" />
+            <span className="size-1.5 rounded-full bg-rose-600" />
             {qualityLabel(observation)}
           </span>
         )}

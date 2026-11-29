@@ -289,7 +289,7 @@ function CopyButton({ text, label = "Copy", className }: { text: string; label?:
 function Blocker({ tone, children }: { tone: "accent" | "zinc" | "red"; children: ReactNode }) {
   return (
     <li className="flex items-center gap-2">
-      <span className={cx("size-1.5 shrink-0 rounded-full", tone === "accent" ? "bg-accent-500" : tone === "red" ? "bg-red-600" : "bg-zinc-400")} />
+      <span className={cx("size-1.5 shrink-0 rounded-full", tone === "accent" ? "bg-accent-500" : tone === "red" ? "bg-rose-600" : "bg-zinc-400")} />
       {children}
     </li>
   );

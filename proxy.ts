@@ -55,6 +55,7 @@ function withHeaders(res: NextResponse): NextResponse {
 }
 
 export const config = {
-  // everything except what Next serves itself (assets, HMR, dev overlay) and the favicon
-  matcher: ["/((?!_next/|__nextjs|favicon\\.ico).*)"],
+  // everything except what Next serves itself (assets, HMR, dev overlay) and the app icons,
+  // which the browser also needs on the sign-in page
+  matcher: ["/((?!_next/|__nextjs|favicon\\.ico|icon\\.svg|apple-icon\\.png).*)"],
 };

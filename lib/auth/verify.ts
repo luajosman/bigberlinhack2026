@@ -32,7 +32,7 @@ export async function startVerification(phone: string): Promise<StartResult> {
   const client = vonage();
   if (client) {
     const { requestId } = await client.newRequest({
-      brand: "Site Visit Copilot",
+      brand: "EasySite",
       codeLength: 6,
       channelTimeout: 120,
       workflow: [

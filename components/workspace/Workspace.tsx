@@ -433,6 +433,7 @@ export function Workspace({
         photoAlerts={photoAlerts}
         onRun={persisted ? () => void startRun() : undefined}
         running={!!run?.running}
+        liveHref={persisted ? `/visits/${encodeURIComponent(visit.id)}/live` : undefined}
       />
 
       {/* Both views stay mounted so filters, collapsed sections and scroll positions survive switching. */}

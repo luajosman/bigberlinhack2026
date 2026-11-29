@@ -3,10 +3,12 @@ import path from "node:path";
 import { ArrowUpRight, CircleCheck, CircleX } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Logo } from "@/components/ui/Logo";
+import { SiteHeader } from "@/components/ui/SiteHeader";
 import type { PhotoBenchmark } from "@/lib/eval/photos";
 import type { CaseExpect, CaseScore } from "@/lib/eval/score";
 import { cx, formatDate } from "@/lib/ui/meta";
+
+export const metadata = { title: "Eval · EasySite" };
 
 type EvalResults = {
   evalRunId: string;
@@ -21,12 +23,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 export default function EvalPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Logo />
-        <Link href="/" className="text-[13px] text-zinc-500 hover:text-ink">
-          All visits
-        </Link>
-      </header>
+      <SiteHeader current="eval" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 sm:px-6">
         <Suspense fallback={<p className="py-16 text-sm text-zinc-500">Loading results…</p>}>
           <Results />
@@ -88,7 +85,7 @@ async function Results() {
           {metrics.map((m) => (
             <div key={m.label}>
               <dt className="text-[13px] text-zinc-500">{m.label}</dt>
-              <dd className={cx("mt-1 text-3xl font-normal tabular-nums tracking-[-0.02em]", m.good === false ? "text-red-700" : "text-ink")}>{m.value}</dd>
+              <dd className={cx("mt-1 text-3xl font-normal tabular-nums tracking-[-0.02em]", m.good === false ? "text-rose-700" : "text-ink")}>{m.value}</dd>
               <dd className="mt-1 text-xs leading-snug text-zinc-500">{m.sub}</dd>
             </div>
           ))}
@@ -141,7 +138,7 @@ async function Results() {
                     <ul className="mt-3 space-y-1">
                       {failures.map((f) => (
                         <li key={f} className="flex gap-2 text-[13px] leading-snug text-zinc-600">
-                          <CircleX className="mt-0.5 size-3.5 shrink-0 text-red-600" />
+                          <CircleX className="mt-0.5 size-3.5 shrink-0 text-rose-600" />
                           {f}
                         </li>
                       ))}
@@ -206,7 +203,7 @@ function Stat({ label, value, ok }: { label: string; value: string; ok: boolean 
   return (
     <div>
       <div className="text-xs text-zinc-500">{label}</div>
-      <div className={cx("mt-0.5 font-medium tabular-nums", ok ? "text-ink" : "text-red-700")}>{value}</div>
+      <div className={cx("mt-0.5 font-medium tabular-nums", ok ? "text-ink" : "text-rose-700")}>{value}</div>
     </div>
   );
 }

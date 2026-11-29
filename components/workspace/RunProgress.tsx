@@ -34,7 +34,7 @@ export function RunProgress({ run, onClose }: { run: RunState; onClose: () => vo
           </button>
         )}
       </div>
-      {run.error && <p className="mt-1 text-[13px] text-red-700">{run.error}</p>}
+      {run.error && <p className="mt-1 text-[13px] text-rose-700">{run.error}</p>}
       <ol className="mt-3 space-y-2.5">
         {STEPS.map(({ stage, label, sub }) => {
           const s = run.stages[stage];

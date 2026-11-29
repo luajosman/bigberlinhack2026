@@ -26,7 +26,7 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className={cx("flex items-center gap-0.5 rounded-[10px] bg-zinc-100 p-0.5", stretch ? "w-full" : "w-fit", className)}>
+    <div role="tablist" aria-label={label} className={cx("flex items-center gap-0.5 rounded-full bg-zinc-100 p-0.5", stretch ? "w-full" : "w-fit", className)}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -37,9 +37,9 @@ export function SegmentedControl<T extends string>({
             aria-selected={active}
             onClick={() => onChange(o.value)}
             className={cx(
-              "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors",
+              "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors",
               stretch && "flex-1",
-              active ? "bg-white text-ink ring-1 ring-zinc-200" : "text-zinc-500 hover:text-ink",
+              active ? "bg-white text-ink shadow-sm ring-1 ring-zinc-200/70" : "text-zinc-500 hover:text-ink",
             )}
           >
             {o.label}
