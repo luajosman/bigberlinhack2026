@@ -1,4 +1,5 @@
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
+import { after } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { dataDir } from "@/lib/data-dir";
@@ -59,12 +60,28 @@ export function track(table: TableName, row: Row): void {
   rows.push({ ts: nowIso(), ...row });
   buffer().set(table, rows);
   if (rows.length >= MAX_BUFFER) void flush();
+  else if (flushAfterResponse()) return;
   else if (!g.__chTimer) {
     g.__chTimer = setTimeout(() => {
       g.__chTimer = null;
       void flush();
     }, FLUSH_MS);
     g.__chTimer.unref?.();
+  }
+}
+
+/**
+ * Inside a request, flush once the response is sent. On serverless hosts (Vercel) the function is
+ * frozen right after responding, so a pending timer would never fire and the events would be lost;
+ * after() keeps it alive until the insert is done. Outside a request (CLI scripts) after() throws,
+ * and the timer takes over.
+ */
+function flushAfterResponse(): boolean {
+  try {
+    after(() => flush());
+    return true;
+  } catch {
+    return false;
   }
 }
 

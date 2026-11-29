@@ -16,9 +16,11 @@ async function main() {
   });
   const db = process.env.CLICKHOUSE_DATABASE ?? "site_visit";
   const sql = (await readFile("clickhouse/schema.sql", "utf8")).replaceAll("site_visit", db);
+  // drop comments before splitting: a comment may itself contain a ";"
   const statements = sql
+    .replace(/--.*$/gm, "")
     .split(";")
-    .map((s) => s.replace(/--.*$/gm, "").trim())
+    .map((s) => s.trim())
     .filter(Boolean);
   for (const stmt of statements) {
     await ch.command({ query: stmt });

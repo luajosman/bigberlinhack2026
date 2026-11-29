@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { getInsights, type Insights } from "@/lib/analytics/insights";
@@ -42,6 +43,8 @@ const SECURITY_LABEL: Record<string, string> = {
 };
 
 async function Dashboard() {
+  // live data on every visit: never prerender the ClickHouse queries at build time
+  await connection();
   const d: Insights = await getInsights();
   const calls = d.llm.reduce((n, x) => n + x.calls, 0);
   const cached = d.llm.reduce((n, x) => n + x.calls * x.cacheHitRate, 0);
