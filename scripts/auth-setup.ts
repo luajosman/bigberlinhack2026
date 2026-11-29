@@ -6,6 +6,9 @@
  *   CONSULTANT_PHONE          --phone, E.164 like +4915112345678 (receives the Vonage code)
  * The plain password is never written anywhere.
  * Usage: npm run auth:setup -- --email you@company.de --phone +49151…   [--random]
+ *
+ * --demo only adds the demo account (DEMO_USERNAME=demo, DEMO_PASSWORD_HASH for "demo") and leaves the
+ * consultant untouched. It still needs the code: sent to DEMO_PHONE if set, else to CONSULTANT_PHONE.
  */
 import { randomBytes } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -48,6 +51,15 @@ function setVar(env: string, key: string, value: string): string {
 async function main() {
   let env = await readFile(ENV, "utf8").catch(() => "");
   if (!/^SESSION_SECRET=.{32,}$/m.test(env)) env = setVar(env, "SESSION_SECRET", randomBytes(32).toString("base64url"));
+
+  if (process.argv.includes("--demo")) {
+    env = setVar(env, "DEMO_USERNAME", "demo");
+    env = setVar(env, "DEMO_PASSWORD_HASH", (await bcrypt.hash("demo", 12)).replace(/\$/g, "\\$"));
+    await writeFile(ENV, env);
+    const phone = /^DEMO_PHONE=\+\d{8,15}$/m.test(env) ? "DEMO_PHONE" : "CONSULTANT_PHONE";
+    console.log(`Updated ${ENV}: DEMO_USERNAME (demo), DEMO_PASSWORD_HASH (demo). The code goes to ${phone}. Restart the dev server.`);
+    return;
+  }
 
   const email = arg("email") ?? process.env.CONSULTANT_EMAIL ?? "consultant@example.com";
   env = setVar(env, "CONSULTANT_EMAIL", email);

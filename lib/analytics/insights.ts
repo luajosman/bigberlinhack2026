@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/data-dir";
 import { clickhouseEnabled, query } from "./clickhouse";
 
 /**
@@ -89,7 +90,7 @@ type Row = Record<string, unknown> & { ts: string };
 
 async function rows(table: string): Promise<Row[]> {
   try {
-    const text = await readFile(path.join(process.cwd(), "data", "events", `${table}.jsonl`), "utf8");
+    const text = await readFile(dataDir("events", `${table}.jsonl`), "utf8");
     return text
       .split("\n")
       .filter(Boolean)

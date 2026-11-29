@@ -43,7 +43,7 @@ export async function createVisit(args: {
   const id = args.id ?? slugId(args.title);
   const dir = visitDir(id);
   const checklistPath = args.checklistPath ?? DEFAULT_CHECKLIST;
-  const checklist = compileChecklist(JSON.parse(await readFile(checklistPath, "utf8")), path.basename(checklistPath, ".json"));
+  const checklist = compileChecklist(JSON.parse(await readFile(/* turbopackIgnore: true */ checklistPath, "utf8")), path.basename(checklistPath, ".json"));
 
   const photos: Photo[] = [];
   try {

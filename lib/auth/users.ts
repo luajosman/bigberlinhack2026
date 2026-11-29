@@ -1,29 +1,41 @@
 import bcrypt from "bcryptjs";
 
 /**
- * One consultant account, configured in .env.local (see npm run auth:setup):
+ * Sign-in accounts, configured in .env.local (see npm run auth:setup):
  *   CONSULTANT_EMAIL, CONSULTANT_PASSWORD_HASH (bcrypt), CONSULTANT_PHONE (E.164, receives the code)
- * Kept deliberately small for the hackathon; a user table would replace this.
+ *   DEMO_USERNAME, DEMO_PASSWORD_HASH (optional demo account, npm run auth:setup -- --demo);
+ *     its code goes to DEMO_PHONE, else to CONSULTANT_PHONE
+ * Both pass the same second factor. Kept deliberately small for the hackathon; a user table would replace this.
  */
 
-export type Consultant = { email: string; phone: string };
+/** login is the email or username typed at sign-in, lowercased; it becomes the session subject. */
+export type Account = { login: string; phone: string };
 
-export function configuredConsultant(): (Consultant & { hash: string }) | null {
-  const email = process.env.CONSULTANT_EMAIL?.trim().toLowerCase();
-  const hash = process.env.CONSULTANT_PASSWORD_HASH?.trim();
-  const phone = process.env.CONSULTANT_PHONE?.trim();
-  if (!email || !hash || !phone) return null;
-  return { email, hash, phone };
+function configuredAccounts(): (Account & { hash: string })[] {
+  const env = process.env;
+  return [
+    { login: env.CONSULTANT_EMAIL, hash: env.CONSULTANT_PASSWORD_HASH, phone: env.CONSULTANT_PHONE },
+    { login: env.DEMO_USERNAME, hash: env.DEMO_PASSWORD_HASH, phone: env.DEMO_PHONE || env.CONSULTANT_PHONE },
+  ].flatMap(({ login, hash, phone }) => {
+    const l = login?.trim().toLowerCase();
+    const h = hash?.trim();
+    const p = phone?.trim();
+    return l && h && p ? [{ login: l, hash: h, phone: p }] : [];
+  });
 }
 
-// Compare against a dummy hash for unknown emails so response timing doesn't reveal which emails exist.
+export function findAccount(login: string): (Account & { hash: string }) | null {
+  const key = login.trim().toLowerCase();
+  return configuredAccounts().find((a) => a.login === key) ?? null;
+}
+
+// Compare against a dummy hash for unknown logins so response timing doesn't reveal which accounts exist.
 const DUMMY_HASH = bcrypt.hashSync("timing-equalizer-not-a-password", 10);
 
-export async function checkPassword(email: string, password: string): Promise<Consultant | null> {
-  const user = configuredConsultant();
-  const known = !!user && email.trim().toLowerCase() === user.email;
-  const ok = await bcrypt.compare(password, known ? user!.hash : DUMMY_HASH);
-  return known && ok ? { email: user!.email, phone: user!.phone } : null;
+export async function checkPassword(login: string, password: string): Promise<Account | null> {
+  const user = findAccount(login);
+  const ok = await bcrypt.compare(password, user ? user.hash : DUMMY_HASH);
+  return user && ok ? { login: user.login, phone: user.phone } : null;
 }
 
 /** "+49 151 ••• 23" style hint, never the full number. */

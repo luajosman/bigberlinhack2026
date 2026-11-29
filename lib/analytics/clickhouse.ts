@@ -1,6 +1,7 @@
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/data-dir";
 
 /**
  * Append-only event tracking. Every LLM call, pipeline stage, item result,
@@ -81,7 +82,7 @@ export async function flush(): Promise<void> {
           console.warn(`[clickhouse] insert into ${table} failed, writing to jsonl`, (err as Error).message);
         }
       }
-      const dir = path.join(process.cwd(), "data", "events");
+      const dir = dataDir("events");
       await mkdir(dir, { recursive: true });
       await appendFile(path.join(dir, `${table}.jsonl`), rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
     }),

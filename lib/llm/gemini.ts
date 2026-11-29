@@ -3,6 +3,7 @@ import { generateText, Output, type ModelMessage } from "ai";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/data-dir";
 import pLimit from "p-limit";
 import { z } from "zod";
 import { track } from "@/lib/analytics/clickhouse";
@@ -69,12 +70,12 @@ function cacheKey(model: string, call: StructuredCall<z.ZodType>): string {
   return h.digest("hex");
 }
 
-const CACHE_DIR = path.join(process.cwd(), "data", "cache", "llm");
+const cacheDir = () => dataDir("cache", "llm");
 
 export async function callStructured<S extends z.ZodType>(call: StructuredCall<S>): Promise<z.infer<S>> {
   const model = call.model ?? modelId(call.tier);
   const key = cacheKey(model, call as StructuredCall<z.ZodType>);
-  const file = path.join(CACHE_DIR, `${key}.json`);
+  const file = path.join(cacheDir(), `${key}.json`);
   const base = {
     visit_id: call.ctx?.visitId ?? "",
     run_id: call.ctx?.runId ?? "",
@@ -118,7 +119,7 @@ export async function callStructured<S extends z.ZodType>(call: StructuredCall<S
         error: "",
       });
       if (!call.noCache) {
-        await mkdir(CACHE_DIR, { recursive: true });
+        await mkdir(cacheDir(), { recursive: true });
         await writeFile(file, JSON.stringify({ model, stage: call.stage, output }, null, 2));
       }
       return output;

@@ -135,6 +135,7 @@ npm install
 cp .env.example .env.local          # add GEMINI_API_KEY
 # copy the challenge data to data/reonic-challenge/ (checklist.example.en.json, transcript-*.json, images/)
 npm run auth:setup -- --email you@company.com --phone +4915112345678   # sign-in account (hidden password prompt)
+npm run auth:setup -- --demo                                            # optional demo login demo / demo (still needs the code)
 npm run dev
 ```
 
@@ -169,6 +170,7 @@ Photo numbers refer to the sorted file list in `data/reonic-challenge/images/`. 
 | `GEMINI_API_KEY` | required |
 | `GEMINI_VISION_MODEL`, `GEMINI_REASONING_MODEL` | default `gemini-4-hydrogen`, `gemini-4-neon` |
 | `SESSION_SECRET`, `CONSULTANT_EMAIL`, `CONSULTANT_PASSWORD_HASH`, `CONSULTANT_PHONE` | sign-in (set by `npm run auth:setup`) |
+| `DEMO_USERNAME`, `DEMO_PASSWORD_HASH`, `DEMO_PHONE` | optional demo account (set by `npm run auth:setup -- --demo`); same second factor, code to `DEMO_PHONE` or else `CONSULTANT_PHONE` |
 | `VONAGE_APPLICATION_ID`, `VONAGE_PRIVATE_KEY_PATH` | Verify v2 second factor; without them a dev mode prints the code to the server log (never in production) |
 | `CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`, `CLICKHOUSE_DATABASE` | event store; without them events go to `data/events/*.jsonl` |
 | `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID` | live voice; without them the live page runs in text mode |
@@ -214,7 +216,7 @@ scripts/             CLI: create/run visits, eval, model comparisons, setup
 - The challenge photos and transcripts don't come from the same visits; test visits pair them by hand, so some photos don't match the conversation (the AI review sometimes notices and says so).
 - Reading the conversation with low thinking misses a few answers that full thinking finds (the trade-off for 47 s instead of 143 s).
 - The live voice copilot's streaming STT and TTS are untested until a Gradium key is set; follow-up marks in the review flow are stored in the browser, not in the visit; "already asked" questions in Live are kept per browser session.
-- One consultant account from configuration; no user management.
+- One consultant account (plus an optional demo account) from configuration; no user management.
 - Visit state is stored as JSON files on disk; fine for the demo, not for many users.
 - Rules and coverage find checklist items by English label patterns. Another checklist built from Reonic's blocks compiles and fills, but rules for differently worded or non-English labels need new patterns. Prompts, UI and voice (en-us) are English only.
 - After an edit or a new photo, only the deterministic flags are recomputed; the cross-check and the AI review run again only on **Run again**. A Live voice note writes the consultant's words straight into empty fields (or marks a conflict), and the full cross-check follows on **Run again**.

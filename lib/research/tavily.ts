@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/data-dir";
 import { z } from "zod";
 import { track } from "@/lib/analytics/clickhouse";
 import type { RunContext } from "@/lib/types";
@@ -12,7 +13,7 @@ import type { RunContext } from "@/lib/types";
  */
 
 const ENDPOINT = "https://api.tavily.com/search";
-const CACHE_DIR = path.join(process.cwd(), "data", "cache", "tavily");
+const cacheDir = () => dataDir("cache", "tavily");
 
 export function tavilyEnabled(): boolean {
   return !!process.env.TAVILY_API_KEY;
@@ -53,7 +54,7 @@ export async function tavilySearch({ query, maxResults = 5, ctx, topic }: Tavily
     include_usage: true,
   };
   const key = createHash("sha256").update(JSON.stringify(body)).digest("hex");
-  const file = path.join(CACHE_DIR, `${key}.json`);
+  const file = path.join(cacheDir(), `${key}.json`);
   const started = Date.now();
 
   const cached = await readFile(file, "utf8").then(
@@ -76,7 +77,7 @@ export async function tavilySearch({ query, maxResults = 5, ctx, topic }: Tavily
     throw new Error(`Tavily search failed: HTTP ${res.status}`);
   }
   const parsed = Response.parse(await res.json());
-  await mkdir(CACHE_DIR, { recursive: true });
+  await mkdir(cacheDir(), { recursive: true });
   await writeFile(file, JSON.stringify(parsed));
   trackSearch(ctx, topic, query, parsed.results.length, parsed.usage?.credits ?? 0, false, Date.now() - started);
   return parsed.results;

@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Too many attempts. Try again in a few minutes." }, { status: 429 });
   }
   const parsed = Body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Enter email and password." }, { status: 400 });
+  if (!parsed.success) return Response.json({ error: "Enter your email or username and password." }, { status: 400 });
   // per account as well: the IP key relies on x-forwarded-for, which a client can vary
   if (rateLimited(`login-user:${parsed.data.email.trim().toLowerCase()}`, 10, 15 * 60_000)) {
     track("security_events", { event: "login_rate_limited", user: parsed.data.email.slice(0, 80), ip_hash: ip, ok: 0, details: "account" });
@@ -26,19 +26,19 @@ export async function POST(req: Request) {
   const user = await checkPassword(parsed.data.email, parsed.data.password);
   if (!user) {
     track("security_events", { event: "login_password", user: parsed.data.email.slice(0, 80), ip_hash: ip, ok: 0, details: "" });
-    return Response.json({ error: "Email or password is wrong." }, { status: 401 });
+    return Response.json({ error: "Email, username or password is wrong." }, { status: 401 });
   }
-  track("security_events", { event: "login_password", user: user.email, ip_hash: ip, ok: 1, details: "" });
+  track("security_events", { event: "login_password", user: user.login, ip_hash: ip, ok: 1, details: "" });
 
   try {
     const { requestId, channel } = await startVerification(user.phone);
     const jar = await cookies();
-    jar.set(PENDING_COOKIE, await signPending({ sub: user.email, requestId, channel, phoneHint: phoneHint(user.phone) }), cookieOptions(PENDING_MAX_AGE));
-    track("security_events", { event: "mfa_sent", user: user.email, ip_hash: ip, ok: 1, details: channel });
+    jar.set(PENDING_COOKIE, await signPending({ sub: user.login, requestId, channel, phoneHint: phoneHint(user.phone) }), cookieOptions(PENDING_MAX_AGE));
+    track("security_events", { event: "mfa_sent", user: user.login, ip_hash: ip, ok: 1, details: channel });
     return Response.json({ next: "verify", channel, phoneHint: phoneHint(user.phone) });
   } catch (err) {
     console.error("[auth] verification start failed", (err as Error).message);
-    track("security_events", { event: "mfa_sent", user: user.email, ip_hash: ip, ok: 0, details: "start failed" });
+    track("security_events", { event: "mfa_sent", user: user.login, ip_hash: ip, ok: 0, details: "start failed" });
     return Response.json({ error: "Could not send the verification code. Try again." }, { status: 502 });
   }
 }
