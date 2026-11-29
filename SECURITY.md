@@ -58,11 +58,13 @@ A review of the code before connecting Aikido found these gaps. All are fixed an
 
 ## Aikido scan
 
-Status: **pending**. The repository still has to be connected to Aikido. After the first scan, its findings, what we fixed and the scan before and after go here:
+The repository is connected to Aikido through its GitHub app, with read-only access to this repository only.
 
-| Finding | Severity | Status | Fix |
+| Scan | Branch | What Aikido scanned | Result |
 |---|---|---|---|
-| *(first scan pending)* | | | |
+| 29 Nov 2026, first full scan | `main`, after the hardening pass above, the Vercel deploy and the ClickHouse fixes | Exposed secrets, SAST, infrastructure as code, surface monitoring | **0 open issues**, all types |
+
+The repository was connected after the hardening pass, so there is no earlier Aikido scan to compare with; the before/after table above records what that pass changed. Dependencies are also checked with `npm audit`, which reports 0 known vulnerabilities.
 
 ## Known limitations
 
