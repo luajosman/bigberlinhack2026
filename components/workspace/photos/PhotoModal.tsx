@@ -58,7 +58,7 @@ export function PhotoModal({
         <aside className="scroll-thin flex min-h-0 w-full flex-col overflow-y-auto md:w-[380px] md:shrink-0">
           <header className="flex items-start gap-3 border-b border-zinc-100 px-5 py-4">
             <div className="min-w-0 flex-1">
-              <div className="text-xs text-zinc-400">
+              <div className="text-xs text-zinc-500">
                 {photo.id} · {photo.originalName}
               </div>
               <p className="mt-1 text-sm leading-relaxed text-ink">{observation?.caption ?? "Not analyzed yet."}</p>
@@ -68,7 +68,7 @@ export function PhotoModal({
               autoFocus
               onClick={onClose}
               aria-label="Close"
-              className="-mr-1.5 rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-ink"
+              className="-mr-1.5 rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-ink"
             >
               <X className="size-4" />
             </button>
@@ -92,7 +92,7 @@ export function PhotoModal({
                     >
                       <span className="text-zinc-500">{humanizeKey(f.key)}</span>
                       <span className="font-medium text-ink">{f.value}</span>
-                      <span className="ml-auto text-xs tabular-nums text-zinc-400">{Math.round(f.confidence * 100)}%</span>
+                      <span className="ml-auto text-xs tabular-nums text-zinc-500">{Math.round(f.confidence * 100)}%</span>
                     </button>
                   </li>
                 ))}

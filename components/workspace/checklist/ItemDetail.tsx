@@ -81,7 +81,7 @@ export function ItemDetail(props: ItemDetailProps) {
 
   return (
     <article className="mx-auto max-w-[680px] px-5 py-8 lg:px-10 lg:py-10">
-      <div className="text-[13px] text-zinc-400">
+      <div className="text-[13px] text-zinc-500">
         {item.blockTitle}
         <span className="mx-1.5 text-zinc-300">/</span>
         {shortSegmentTitle(item.segmentTitle)}
@@ -212,7 +212,7 @@ export function ItemDetail(props: ItemDetailProps) {
                 >
                   <span className={cx("mt-[7px] size-1.5 shrink-0 rounded-full", FLAG_LEVEL_META[f.level].dot)} />
                   <span className="min-w-0 flex-1 leading-relaxed text-zinc-700">
-                    <span className="mr-2 text-xs text-zinc-400">{FLAG_KIND_LABEL[f.kind]}</span>
+                    <span className="mr-2 text-xs text-zinc-500">{FLAG_KIND_LABEL[f.kind]}</span>
                     {f.text}
                   </span>
                   <ArrowRight className="mt-1 size-3.5 shrink-0 text-zinc-300 transition-colors group-hover:text-ink" />
@@ -223,7 +223,7 @@ export function ItemDetail(props: ItemDetailProps) {
         </section>
       )}
 
-      <p className="mt-10 hidden text-xs text-zinc-400 pointer-fine:block">
+      <p className="mt-10 hidden text-xs text-zinc-500 pointer-fine:block">
         <kbd className="rounded border border-zinc-300 px-1 font-sans text-[10px] leading-4">J</kbd>{" "}
         <kbd className="rounded border border-zinc-300 px-1 font-sans text-[10px] leading-4">K</kbd> next and previous item
       </p>
@@ -243,7 +243,7 @@ function SectionTitle({ children, count }: { children: ReactNode; count?: number
   return (
     <h2 className="text-sm font-medium text-ink">
       {children}
-      {count !== undefined && <span className="ml-1.5 font-normal tabular-nums text-zinc-400">{count}</span>}
+      {count !== undefined && <span className="ml-1.5 font-normal tabular-nums text-zinc-500">{count}</span>}
     </h2>
   );
 }

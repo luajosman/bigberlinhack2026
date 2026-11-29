@@ -44,7 +44,7 @@ export function SegmentedControl<T extends string>({
           >
             {o.label}
             {o.count !== undefined && (
-              <span className={cx("text-xs tabular-nums", o.countTone === "alert" && o.count > 0 ? "text-accent-600" : "text-zinc-400")}>{o.count}</span>
+              <span className={cx("text-xs tabular-nums", o.countTone === "alert" && o.count > 0 ? "text-accent-600" : "text-zinc-500")}>{o.count}</span>
             )}
           </button>
         );

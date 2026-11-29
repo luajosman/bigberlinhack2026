@@ -83,11 +83,11 @@ function EvidenceRow({
           boxes={evidence.box ? [{ box: evidence.box, label: fact?.value ?? evidence.factKey, active: true, marker: n }] : []}
         />
         <div className="min-w-0 flex-1">
-          <div className="text-xs text-zinc-400">Photo · {photo.originalName}</div>
+          <div className="text-xs text-zinc-500" title={photo.originalName}>Photo {photo.id}</div>
           {fact && (
             <div className="mt-1 text-sm">
               <span className="text-zinc-500">{humanizeKey(fact.key)}</span> <span className="font-medium text-ink">{fact.value}</span>
-              <span className="ml-1.5 text-xs tabular-nums text-zinc-400">{Math.round(fact.confidence * 100)}%</span>
+              <span className="ml-1.5 text-xs tabular-nums text-zinc-500">{Math.round(fact.confidence * 100)}%</span>
             </div>
           )}
           {obs?.caption && <p className="mt-1 text-sm leading-relaxed text-zinc-600">{obs.caption}</p>}

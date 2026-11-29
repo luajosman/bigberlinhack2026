@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { ItemValue, PhotoObservation } from "@/lib/types";
 import { cx } from "@/lib/ui/meta";
+import { PhotoCaption, photoLabel } from "../photos/PhotoCaption";
 import { PhotoView, type UiPhoto } from "../photos/PhotoView";
 import type { ItemDetailProps } from "./ItemDetail";
 
@@ -20,7 +21,7 @@ export function ValueDisplay({ item, result, photos, observations, onOpenPhoto }
           return (
             <button type="button" key={id} onClick={() => onOpenPhoto(id)} className="group rounded-lg text-left">
               <PhotoView photo={photo} observation={observations[id]} className="ring-1 ring-zinc-200 transition group-hover:ring-zinc-400" />
-              <div className="mt-1.5 truncate text-xs text-zinc-500">{photo.originalName}</div>
+              <PhotoCaption photo={photo} observation={observations[id]} />
             </button>
           );
         })}
@@ -109,7 +110,7 @@ export function ValueEditor({ item, result, photos, observations, onChange, onOp
   if (item.type === "signature") {
     return (
       <div className="p-4">
-        <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-zinc-300 text-sm text-zinc-400">
+        <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-zinc-300 text-sm text-zinc-500">
           Signed on site by the consultant
         </div>
       </div>
@@ -203,11 +204,11 @@ function ImageSlotEditor({
                 type="button"
                 onClick={() => onChange(assigned.filter((x) => x !== id))}
                 className="absolute right-1.5 top-1.5 rounded-full bg-white p-1 text-zinc-500 shadow-sm ring-1 ring-zinc-200 transition hover:text-rose-600 focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
-                aria-label={`Remove ${photo.originalName} from this slot`}
+                aria-label={`Remove ${photoLabel(photo, observations[id])} from this slot`}
               >
                 <X className="size-3.5" />
               </button>
-              <div className="mt-1.5 truncate text-xs text-zinc-500">{photo.originalName}</div>
+              <PhotoCaption photo={photo} observation={observations[id]} />
             </div>
           );
         })}
@@ -224,7 +225,7 @@ function ImageSlotEditor({
         <div className="border-t border-zinc-100 bg-canvas p-4">
           <div className="mb-3 text-xs text-zinc-500">Pick a photo from this visit, or upload new ones in the Photos view.</div>
           {candidates.length === 0 ? (
-            <p className="text-sm text-zinc-400">Every photo is already in this slot.</p>
+            <p className="text-sm text-zinc-500">Every photo is already in this slot.</p>
           ) : (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {candidates.map((p) => (
@@ -236,7 +237,7 @@ function ImageSlotEditor({
                     setPicking(false);
                   }}
                   className="rounded-lg ring-1 ring-zinc-200 transition hover:ring-2 hover:ring-ink"
-                  title={observations[p.id]?.caption ?? p.originalName}
+                  title={photoLabel(p, observations[p.id])}
                 >
                   <PhotoView photo={p} observation={observations[p.id]} compact />
                 </button>

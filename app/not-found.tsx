@@ -20,7 +20,7 @@ export default function NotFound() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pb-24 sm:px-6">
         <EmptyFrame />
-        <p className="mt-8 font-mono text-xs tabular-nums text-zinc-400">404</p>
+        <p className="mt-8 font-mono text-xs tabular-nums text-zinc-500">404</p>
         <h1 className="mt-3 text-[40px] font-normal leading-[1.06] tracking-[-0.035em] text-ink sm:text-[52px]">Nothing in frame.</h1>
         <p className="mt-4 max-w-md text-lg leading-relaxed text-zinc-600">
           This page doesn&apos;t exist. The link may be outdated, or the visit was removed.

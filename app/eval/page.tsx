@@ -116,7 +116,7 @@ async function Results() {
                     </Link>
                   </div>
                   <p className="mt-1 text-sm leading-relaxed text-zinc-500">{c.story}</p>
-                  <p className="mt-2 text-xs text-zinc-400">
+                  <p className="mt-2 text-xs text-zinc-500">
                     {c.transcript} · {c.photos.length} photos · {c.seconds < 1 ? "cached run" : `${c.seconds.toFixed(0)} s`}
                   </p>
                 </div>
@@ -166,7 +166,7 @@ async function Results() {
               .filter((r) => !r.ok || r.missedIssues.length || r.falseIssues.length || r.facts.some((f) => !f.found))
               .map((r) => (
                 <li key={r.n} className="grid gap-1 py-3 text-[13px] sm:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-4">
-                  <span className="font-mono tabular-nums text-zinc-400">#{r.n}</span>
+                  <span className="font-mono tabular-nums text-zinc-500">#{r.n}</span>
                   <span className="text-ink">{r.what}</span>
                   <span className="text-zinc-600">
                     {[
