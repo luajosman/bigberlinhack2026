@@ -35,31 +35,31 @@ export async function getInsights(): Promise<Insights> {
 
 async function fromClickHouse(): Promise<Insights> {
   const [llm, runs, statusMix, topFlags, actions, security, evalRows] = await Promise.all([
-    query<{ stage: string; model: string; calls: string; cache_hit_rate: number; p50: number; p95: number; input_tokens: string; output_tokens: string; errors: string }>(`
+    query<{ stage: string; model: string; calls: string; cache_hit_rate: number; p50: number; p95: number; in_tok: string; out_tok: string; errors: string }>(`
       SELECT stage, model, count() AS calls, avg(cache_hit) AS cache_hit_rate,
              quantileIf(0.5)(latency_ms, cache_hit = 0) AS p50, quantileIf(0.95)(latency_ms, cache_hit = 0) AS p95,
-             sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens, countIf(ok = 0) AS errors
+             sum(input_tokens) AS in_tok, sum(output_tokens) AS out_tok, countIf(ok = 0) AS errors
       FROM llm_calls GROUP BY stage, model ORDER BY calls DESC`),
     query<{ runs: string; visits: string; avg_s: number; p95_s: number }>(`
       SELECT count() AS runs, uniqExact(visit_id) AS visits, avg(duration_ms) / 1000 AS avg_s, quantile(0.95)(duration_ms) / 1000 AS p95_s
       FROM pipeline_events WHERE stage = 'pipeline' AND event = 'done' AND duration_ms > 1000`),
     query<{ status: string; n: string }>(`
-      SELECT status, count() AS n FROM (
-        SELECT visit_id, item_id, argMax(status, ts) AS status FROM item_results GROUP BY visit_id, item_id
-      ) GROUP BY status ORDER BY n DESC`),
-    query<{ flag_id: string; level: string; text: string; visits: string }>(`
-      SELECT flag_id, any(level) AS level, any(text) AS text, uniqExact(visit_id) AS visits
+      SELECT last_status AS status, count() AS n FROM (
+        SELECT visit_id, item_id, argMax(status, ts) AS last_status FROM item_results GROUP BY visit_id, item_id
+      ) GROUP BY last_status ORDER BY n DESC`),
+    query<{ flag_id: string; lvl: string; txt: string; visits: string }>(`
+      SELECT flag_id, any(level) AS lvl, any(text) AS txt, uniqExact(visit_id) AS visits
       FROM flags
       WHERE origin != 'review'
         AND (visit_id, run_id) IN (SELECT visit_id, argMax(run_id, ts) FROM flags GROUP BY visit_id)
       GROUP BY flag_id ORDER BY visits DESC, flag_id LIMIT 12`),
     query<{ action: string; n: string; visits: string }>(`
       SELECT action, count() AS n, uniqExact(visit_id) AS visits FROM user_actions GROUP BY action ORDER BY n DESC`),
-    query<{ event: string; ok: string; failed: string }>(`
-      SELECT event, countIf(ok = 1) AS ok, countIf(ok = 0) AS failed FROM security_events
+    query<{ event: string; ok_n: string; failed: string }>(`
+      SELECT event, countIf(ok = 1) AS ok_n, countIf(ok = 0) AS failed FROM security_events
       WHERE ts > now() - INTERVAL 7 DAY GROUP BY event ORDER BY event`),
-    query<{ case_id: string; metric: string; value: number }>(`
-      SELECT case_id, metric, argMax(value, ts) AS value FROM eval_metrics GROUP BY case_id, metric ORDER BY case_id, metric`),
+    query<{ case_id: string; metric: string; last_value: number }>(`
+      SELECT case_id, metric, argMax(value, ts) AS last_value FROM eval_metrics GROUP BY case_id, metric ORDER BY case_id, metric`),
   ]);
   const r = runs[0];
   return {
@@ -71,16 +71,16 @@ async function fromClickHouse(): Promise<Insights> {
       cacheHitRate: Number(x.cache_hit_rate),
       p50: Math.round(Number(x.p50) || 0),
       p95: Math.round(Number(x.p95) || 0),
-      inputTokens: Number(x.input_tokens),
-      outputTokens: Number(x.output_tokens),
+      inputTokens: Number(x.in_tok),
+      outputTokens: Number(x.out_tok),
       errors: Number(x.errors),
     })),
     runs: { runs: Number(r?.runs ?? 0), visits: Number(r?.visits ?? 0), avgS: Number(r?.avg_s ?? 0), p95S: Number(r?.p95_s ?? 0) },
     statusMix: statusMix.map((x) => ({ status: x.status, n: Number(x.n) })),
-    topFlags: topFlags.map((x) => ({ flagId: x.flag_id, level: x.level, text: x.text, visits: Number(x.visits) })),
+    topFlags: topFlags.map((x) => ({ flagId: x.flag_id, level: x.lvl, text: x.txt, visits: Number(x.visits) })),
     actions: actions.map((x) => ({ action: x.action, n: Number(x.n), visits: Number(x.visits) })),
-    security: security.map((x) => ({ event: x.event, ok: Number(x.ok), failed: Number(x.failed) })),
-    eval: evalRows.map((x) => ({ caseId: x.case_id, metric: x.metric, value: Number(x.value) })),
+    security: security.map((x) => ({ event: x.event, ok: Number(x.ok_n), failed: Number(x.failed) })),
+    eval: evalRows.map((x) => ({ caseId: x.case_id, metric: x.metric, value: Number(x.last_value) })),
   };
 }
 
