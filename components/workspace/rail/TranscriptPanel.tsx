@@ -43,7 +43,7 @@ export function TranscriptPanel({
         <section key={src.id}>
           <div className="flex items-baseline justify-between px-5 pb-2 pt-4">
             <h3 className="text-xs font-medium text-zinc-500">{src.label}</h3>
-            <span className="text-xs tabular-nums text-zinc-400">{src.segments.length} segments</span>
+            <span className="text-xs tabular-nums text-zinc-500">{src.segments.length} segments</span>
           </div>
           <ol>
             {src.segments.map((seg) => {
@@ -88,8 +88,8 @@ export function TranscriptPanel({
                     <span className={cx("font-medium", isConsultant ? "text-ink" : "text-zinc-500")}>
                       {role ? ROLE_LABEL[role] : seg.speaker}
                     </span>
-                    {role && <span className="text-zinc-400">{seg.speaker}</span>}
-                    <span className="tabular-nums text-zinc-400">{formatTime(seg.start)}</span>
+                    {role && <span className="text-zinc-500">{seg.speaker}</span>}
+                    <span className="tabular-nums text-zinc-500">{formatTime(seg.start)}</span>
                     <span className="text-zinc-300">#{seg.id}</span>
                     {usedSegmentIds.has(seg.id) && (
                       <span className="ml-auto rounded-full border border-zinc-200 bg-white px-1.5 text-[10px] leading-4 text-zinc-500">evidence</span>

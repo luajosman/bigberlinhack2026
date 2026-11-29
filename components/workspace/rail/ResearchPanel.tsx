@@ -51,7 +51,7 @@ export function ResearchPanel({
           Planner research
         </div>
         <p className="mt-1 text-[13px] leading-relaxed text-zinc-600">
-          Rules, limits and subsidies for what this visit raised, searched on the web with Tavily. Every point cites its sources.
+          Rules, limits and subsidies for what this visit raised, searched on the web. Every point cites its sources.
         </p>
         <div className="mt-3 flex gap-2">
           <label className="sr-only" htmlFor="research-location">
@@ -71,14 +71,14 @@ export function ResearchPanel({
             {running ? "Researching" : research ? "Update" : "Research"}
           </Button>
         </div>
-        <p className="mt-1.5 text-xs text-zinc-400">
+        <p className="mt-1.5 text-xs text-zinc-500">
           {enabled ? "Only the postcode or town is sent to the search, never names or street addresses." : "Research runs on stored visits."}
         </p>
       </form>
 
       {!research ? (
         <p className="px-5 py-10 text-center text-[13px] leading-relaxed text-zinc-500">
-          No research yet. It runs with the checklist when a Tavily key is set, or start it here.
+          No research yet. It runs with the checklist when web research is set up, or start it here.
         </p>
       ) : (
         <>
@@ -88,7 +88,7 @@ export function ResearchPanel({
               <TopicRow key={t.id} topic={t} flags={flags} onSelectFlag={onSelectFlag} onShowSegment={onShowSegment} />
             ))}
           </ul>
-          <p className="border-t border-zinc-200/70 px-5 py-3 text-xs text-zinc-400">
+          <p className="border-t border-zinc-200/70 px-5 py-3 text-xs text-zinc-500">
             {research.location ? `Near ${research.location}` : "Germany-wide"} · updated {formatDate(research.updatedAt)}
             {empty.length > 0 && ` · nothing usable on ${empty.map((t) => t.title.toLowerCase()).join(", ")}`}
           </p>
@@ -186,7 +186,7 @@ function TopicRow({ topic, flags, onSelectFlag, onShowSegment }: { topic: Resear
         <ol className="mt-3 space-y-0.5">
           {cited.map((s) => (
             <li key={s.id} className="flex gap-1.5 text-xs text-zinc-500">
-              <span className="w-3 shrink-0 text-right tabular-nums text-zinc-400">{num(s.id)}</span>
+              <span className="w-3 shrink-0 text-right tabular-nums text-zinc-500">{num(s.id)}</span>
               <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-0.5 underline decoration-zinc-300 underline-offset-2 hover:text-ink">
                 <span className="truncate">{s.title}</span>
                 <ArrowUpRight className="size-3 shrink-0" />

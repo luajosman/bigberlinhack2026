@@ -68,7 +68,7 @@ export function ReviewBar({
       <div className="relative flex h-14 items-center gap-4 px-3 sm:px-4">
         <div
           className="flex min-w-0 items-center gap-3"
-          title={`${counts.accepted} accepted · ${counts.suggested} AI suggestions · ${counts.open} open`}
+          title={`${counts.accepted} accepted · ${counts.suggested} AI suggestions · ${counts.open} unanswered`}
         >
           <div className="flex h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-zinc-200 sm:w-32" aria-hidden="true">
             <span className="h-full bg-ink transition-[width] duration-500" style={{ width: `${pct(counts.accepted)}%` }} />
@@ -79,7 +79,7 @@ export function ReviewBar({
             <span className="md:hidden"> / {counts.total}</span>
             <span className="hidden md:inline">
               {" "}
-              accepted <Sep /> {counts.suggested} AI suggestion{counts.suggested === 1 ? "" : "s"} <Sep /> {counts.open} open
+              accepted <Sep /> {counts.suggested} AI suggestion{counts.suggested === 1 ? "" : "s"} <Sep /> {counts.open} unanswered
             </span>
           </p>
         </div>
@@ -193,7 +193,7 @@ function AskPopover({
           <ul className="divide-y divide-zinc-100">
             {questions.map((q) => (
               <li key={q.id} className="px-4 py-3">
-                <p className="text-xs text-zinc-400">{q.text}</p>
+                <p className="text-xs text-zinc-500">{q.text}</p>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-700">{q.askHomeowner}</p>
                 <CopyButton text={q.askHomeowner ?? ""} className="mt-2" />
               </li>
@@ -220,7 +220,7 @@ function AskPopover({
                     type="button"
                     onClick={() => onToggleFollowUp(item.id)}
                     aria-label={`Remove ${item.label} from follow-ups`}
-                    className="mr-1 rounded p-1 text-zinc-400 hover:bg-zinc-200/60 hover:text-ink"
+                    className="mr-1 rounded p-1 text-zinc-500 hover:bg-zinc-200/60 hover:text-ink"
                   >
                     <X className="size-3.5" />
                   </button>
@@ -252,7 +252,7 @@ function PopoverShell({ title, onClose, children }: { title: string; onClose: ()
     >
       <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3">
         <h3 className="text-sm font-medium text-ink">{title}</h3>
-        <button type="button" onClick={onClose} aria-label="Close" className="-mr-1.5 rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="Close" className="-mr-1.5 rounded-lg p-1 text-zinc-500 hover:bg-zinc-100 hover:text-ink">
           <X className="size-4" />
         </button>
       </div>
@@ -302,7 +302,7 @@ function BarLink({ onClick, alert, children }: { onClick: () => void; alert: boo
       onClick={onClick}
       className={cx(
         "rounded-md px-2 py-1 text-[13px] tabular-nums transition-colors hover:bg-zinc-100",
-        alert ? "text-zinc-700 hover:text-ink" : "text-zinc-400",
+        alert ? "text-zinc-700 hover:text-ink" : "text-zinc-500",
       )}
     >
       {children}

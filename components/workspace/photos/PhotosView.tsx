@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusIcon } from "@/components/ui/StatusIcon";
 import type { ItemResult, ItemSpec, ItemStatus, PhotoObservation } from "@/lib/types";
 import { cx, reviewStateOf } from "@/lib/ui/meta";
+import { PhotoCaption, photoLabel } from "./PhotoCaption";
 import { PhotoView, type UiPhoto } from "./PhotoView";
 
 /** All photos of the visit, grouped by the checklist slot they fill. */
@@ -105,15 +106,15 @@ function PhotoSection({
       <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
         {status && <StatusIcon status={status} accepted={accepted} />}
         <h2 className="text-sm font-medium text-ink">{title}</h2>
-        <span className="text-sm tabular-nums text-zinc-400">{photos.length}</span>
-        {note && <span className="text-xs text-zinc-400 sm:ml-auto">{note}</span>}
+        <span className="text-sm tabular-nums text-zinc-500">{photos.length}</span>
+        {note && <span className="text-xs text-zinc-500 sm:ml-auto">{note}</span>}
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {photos.map((p) => (
           <PhotoTile key={p.id} photo={p} observation={observations[p.id]} onOpen={() => onOpen(p.id)} />
         ))}
         {photos.length === 0 && (
-          <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed border-zinc-300 text-xs text-zinc-400">
+          <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed border-zinc-300 text-xs text-zinc-500">
             No photo yet
           </div>
         )}
@@ -125,7 +126,7 @@ function PhotoSection({
 function PhotoTile({ photo, observation, onOpen }: { photo: UiPhoto; observation?: PhotoObservation; onOpen: () => void }) {
   const issues = observation?.quality.issues ?? [];
   return (
-    <button type="button" onClick={onOpen} aria-label={`Open ${photo.originalName}`} className="group rounded-lg text-left">
+    <button type="button" onClick={onOpen} aria-label={`Open photo: ${photoLabel(photo, observation)}`} className="group rounded-lg text-left">
       <div className="relative">
         <PhotoView photo={photo} observation={observation} compact className="ring-1 ring-zinc-200 transition group-hover:ring-zinc-400" />
         {issues.length > 0 && (
@@ -138,7 +139,7 @@ function PhotoTile({ photo, observation, onOpen }: { photo: UiPhoto; observation
           </span>
         )}
       </div>
-      <div className="mt-2 truncate text-xs text-zinc-500">{photo.originalName}</div>
+      <PhotoCaption photo={photo} observation={observation} />
     </button>
   );
 }

@@ -34,7 +34,7 @@ export function Kbd({ children, tone = "light" }: { children: string; tone?: "li
     <kbd
       className={cx(
         "ml-0.5 hidden rounded border px-1 font-sans text-[10px] font-medium leading-4 pointer-fine:inline",
-        tone === "dark" ? "border-white/25 text-white/70" : "border-zinc-300 text-zinc-400",
+        tone === "dark" ? "border-white/25 text-white/70" : "border-zinc-300 text-zinc-500",
       )}
     >
       {children}

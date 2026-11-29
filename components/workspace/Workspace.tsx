@@ -5,7 +5,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { groupChecklist, isFillable } from "@/lib/checklist/structure";
 import { toReonicFormat } from "@/lib/export/reonic";
 import type { Flag, ItemResult, ItemSpec, ItemValue, Visit } from "@/lib/types";
-import { cx, formatDate, isEmptyValue, isReviewable, reviewStateOf } from "@/lib/ui/meta";
+import { cx, formatDate, isEmptyValue, isReviewable, reviewStateOf, shortSegmentTitle } from "@/lib/ui/meta";
 import { ChecklistNav } from "./checklist/ChecklistNav";
 import { evidenceDomId } from "./checklist/EvidenceList";
 import { ItemDetail, isTypingTarget } from "./checklist/ItemDetail";
@@ -20,6 +20,9 @@ import { RunProgress, type RunStage, type RunState } from "./RunProgress";
 import { WorkspaceHeader, type WorkspaceView } from "./WorkspaceHeader";
 
 const asArray = (v: ItemValue | undefined): string[] => (Array.isArray(v) ? v : []);
+
+/** AI suggestions at or above this confidence can be accepted for a whole section at once. */
+const HIGH_CONFIDENCE = 0.9;
 
 /**
  * The checklist workspace. Two modes:
@@ -330,6 +333,34 @@ export function Workspace({
     setView("checklist");
   };
 
+  // ---- moving through the review ---------------------------------------------
+  /** Next item a person still has to look at, after `fromId` in checklist order (wrapping around). */
+  const nextToReview = (fromId: string, justAccepted?: string) => {
+    const i = reviewItems.findIndex((it) => it.id === fromId);
+    const order = i < 0 ? reviewItems : [...reviewItems.slice(i + 1), ...reviewItems.slice(0, i)];
+    return order.find((it) => it.id !== justAccepted && reviewStateOf(results[it.id]) !== "accepted") ?? null;
+  };
+
+  const acceptAndNext = (itemId: string) => {
+    confirm(itemId);
+    const next = nextToReview(itemId, itemId);
+    if (next) setSelectedId(next.id);
+    else showToast("Every answer is accepted. Ready to export for planning.");
+  };
+
+  /** Accepts several AI suggestions at once. Stored visits save them one after another, so the flags returned last are current. */
+  const acceptMany = async (itemIds: string[]) => {
+    if (!itemIds.length) return;
+    const now = new Date().toISOString();
+    setResults((prev) => {
+      const next = { ...prev };
+      for (const id of itemIds) if (next[id]) next[id] = { ...next[id], status: "filled", origin: "user", updatedAt: now };
+      return next;
+    });
+    showToast(`Accepted ${itemIds.length} answer${itemIds.length === 1 ? "" : "s"}`);
+    if (persisted) for (const id of itemIds) await patchItem(id, { action: "confirm" });
+  };
+
   const selectFlag = (f: Flag) => {
     setActiveFlagId(f.id);
     setRightTab("flags");
@@ -380,6 +411,16 @@ export function Workspace({
 
   const selected = checklist.find((i) => i.id === selectedId);
   const modalPhoto = modal ? photos.find((p) => p.id === modal.photoId) : undefined;
+  const nextItem = selected ? nextToReview(selected.id) : null;
+  // AI suggestions in the selected item's section that are confident enough to accept in one go
+  const sectionConfident = selected
+    ? reviewItems.filter(
+        (it) =>
+          it.segmentId === selected.segmentId &&
+          reviewStateOf(results[it.id]) === "suggested" &&
+          (results[it.id]?.confidence ?? 0) >= HIGH_CONFIDENCE,
+      )
+    : [];
 
   // ---- numbered sources of the selected item ---------------------------------
   const selectedResult = selected ? results[selected.id] : undefined;
@@ -458,7 +499,14 @@ export function Workspace({
               sources={visit.sources}
               flags={allFlags.filter((f) => f.itemIds.includes(selected.id) && stateOf(f) === "open")}
               onChange={(v) => setValue(selected.id, v)}
-              onConfirm={() => confirm(selected.id)}
+              onAcceptNext={() => acceptAndNext(selected.id)}
+              onNext={nextItem ? () => setSelectedId(nextItem.id) : null}
+              sectionSuggestions={
+                sectionConfident.length >= 2
+                  ? { section: shortSegmentTitle(selected.segmentTitle), count: sectionConfident.length, threshold: Math.round(HIGH_CONFIDENCE * 100) }
+                  : null
+              }
+              onAcceptSection={() => void acceptMany(sectionConfident.map((it) => it.id))}
               onRevert={results[selected.id]?.origin === "user" && (persisted || initialVisit.results[selected.id]) ? () => revert(selected.id) : null}
               onOpenPhoto={(photoId, factKey) => setModal({ photoId, factKey })}
               onShowSegment={showSegment}

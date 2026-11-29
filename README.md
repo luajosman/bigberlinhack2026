@@ -8,12 +8,12 @@ EasySite takes the unsorted photos and the meeting transcript (or the consultant
 
 ![Workspace of the Keller residence test visit: checklist on the left, an answer with its sources in the middle, flags on the right](docs/screenshots/workspace.jpg)
 
-*The Keller residence test visit. Left: the checklist. Middle: one answer with its sources, a consultant quote and the meter cabinet photo with the box where Gemini found the evidence. Right: the flags, led by the possible asbestos roof and the outdated meter cabinet.*
+*The Keller residence test visit. Left: the checklist. Middle: one answer with its sources, a consultant quote and the meter cabinet photo with the box where Gemini found the evidence; **Accept & next** moves on to the next answer to review, **Accept all 2** takes the section's confident suggestions at once. Right: the flags, led by the possible asbestos roof, with the web research behind them.*
 
 | Reonic's criterion | Where to look |
 |---|---|
 | Technical depth | [How it works](#how-it-works): seven stages (the last one, research, optional), two of them pure code · [How we know it works](#how-we-know-it-works): eval with expected results, 22 unit tests |
-| User fit | [Review workflow](#review-workflow): numbered evidence on photos and quotes, accept / edit / follow up, edits locked against re-runs |
+| User fit | [Workflow](#workflow): visits with their review status, numbered evidence on photos and quotes, accept & next or a whole section at once, edits locked against re-runs |
 | Business impact | [Value for installers](#value-for-installers) |
 | Execution and demo | [The 5-minute demo](#the-5-minute-demo), `/eval` |
 | README: setup, pipeline design, known limitations | [Quick start](#quick-start) · [How it works](#how-it-works) · [Known limitations](#known-limitations) |
@@ -24,9 +24,9 @@ EasySite takes the unsorted photos and the meeting transcript (or the consultant
 
 | Reonic's demo step | In the app |
 |---|---|
-| 1. A visit happens | Upload photos + transcript on the start page, or open **Live** and talk on site |
+| 1. A visit happens | **New visit** on the start page (photos + transcript), or **Start live** and talk on site |
 | 2. The checklist fills itself | The visit opens and runs the pipeline with live progress (photos → conversation → cross-check → validate → flags → research) |
-| 3. Gaps and conflicts get fixed | Review each answer (accept / edit / follow up), resolve conflicts, add the missing photo; the checklist and flags update in seconds |
+| 3. Gaps and conflicts get fixed | Review each answer (**Accept & next**, edit, follow up, or accept a section's confident suggestions at once), resolve conflicts, add the missing photo; the checklist and flags update in seconds |
 | 4. How you know it works | `/eval`: test visits with expected results, a 48-photo benchmark, known failures |
 
 **Demo visit "Keller residence"** (transcript 1 + 10 challenge photos) shows the classics: a corrugated fibre cement garage roof (possible asbestos, high), an old meter cabinet with a wooden board and screw-in fuses (high), a consultant correcting the homeowner on the tile type, and a service connection box photographed closed. Uploading the open box photo during the demo lets Gemini read "3 x 35 A" and clears the main-fuse flag in about 10 seconds. A fresh run of this visit takes about 3 minutes, so run it once before presenting; afterwards it opens instantly from cache.
@@ -41,6 +41,39 @@ EasySite takes the unsorted photos and the meeting transcript (or the consultant
 | **Quotes you can check.** The consultant's drone measurement (28°) replaces their earlier estimate. The quote is highlighted in the transcript with speaker and time. | **Photos sorted into slots.** Quality problems such as blurry or cut-off photos are marked on the photo itself. |
 
 All screenshots show test visits built from the AI-generated challenge data, run through the full pipeline.
+
+---
+
+## Workflow
+
+How a visit moves through the app, from sign-in to the export for planning.
+
+**1. Sign in.** Email and password, then a code sent by SMS (Vonage Verify). Every page except sign-in needs both.
+
+**2. Start page.** Your visits come first, each with where its review stands: *Needs review*, *Ready for planning* or *Not filled yet*, how many answers are accepted, and how many flags are open (high ones in red). **New visit** opens the upload right there: a title, the photos and the transcript (Reonic JSON or plain text). The visit opens and fills itself with live progress. The hand-written sample and the eval test cases sit in a folded *Examples and test visits* group.
+
+![Start page: the visits with review status, progress and open flags, with New visit and the demo above](docs/screenshots/home.jpg)
+
+**3. On site: Live.** **Start live** opens the voice copilot (`/visits/<id>/live`). The consultant talks while walking through the house, or types, adds photos from the camera, and can ask "what's missing?". The header shows how many fields are filled and how many high flags are left.
+
+**4. Review.** The visit opens on the checklist ([screenshot at the top](#easysite)):
+
+- **Left:** the checklist by section, filtered to *All* or *To review*. The icon says where each answer stands: outline check = AI suggestion, solid check = accepted, dashed circle = missing, triangle = conflict, person = needs a human.
+- **Middle:** one answer with its numbered sources. Each number also appears on the photo's bounding box and on the highlighted passage in the transcript.
+  - **Accept & next** (A) accepts and jumps to the next answer that still needs review; **Next** skips ahead without accepting.
+  - **Accept all N** takes every AI suggestion in the section with 90 % confidence or more at once.
+  - **Edit** (E) changes the answer and locks it against re-runs; **Follow up** (F) marks it for a question to the homeowner.
+- **Right:** **Flags** (go to the item, ask the homeowner, acknowledge), **Research** (rules and subsidies from the web, with sources) and the **Transcript**.
+- **Photos:** all photos sorted into checklist slots. A photo opens with the facts the model read, their boxes and the photo quality. **Add photos** updates slots and flags in about 10 seconds.
+- **Run again** re-reads photos and conversation; accepted answers stay as they are.
+
+**5. Ask the homeowner.** **Ask homeowner** in the bar at the bottom collects the questions from open flags and the answers marked for follow-up, ready to copy.
+
+**6. Export for planning.** The bar shows the review progress. **Export for planning** first lists what is still unresolved, then downloads the checklist in Reonic's suggested JSON format, with accepted answers marked as checked by the consultant.
+
+![The export check before handing over: AI suggestions not yet accepted, required items without an answer, open flags](docs/screenshots/export-check.jpg)
+
+Keyboard: J/K next and previous item, A accept & next, E edit, F follow up. The **?** next to the checklist filter explains the status icons and these shortcuts. **Insights** (pipeline and review analytics) and **Eval** (how we test it) are in the header of the overview pages.
 
 ---
 
@@ -81,17 +114,6 @@ Model choices were made on evidence: `scripts/compare-models.ts` and `scripts/co
 - **The model extracts, code decides** the expensive flags, so they are reproducible.
 - **No leaks into the model.** Photos are renamed to opaque ids (the challenge filenames would have given away the content); transcripts are treated as data, not instructions.
 - **People have the last word.** Edited answers are locked against re-runs.
-
----
-
-## Review workflow
-
-The workspace is a review flow: the pipeline suggests, a person decides before the checklist goes to planning.
-
-- Every answer is *accepted*, an *AI suggestion*, or *open* (missing, conflict, needs review); **Accept / Edit / Follow up** per item, keyboard J/K/A/E/F.
-- **Numbered sources:** each piece of evidence has a number that also appears on the photo's bounding box and on the highlighted transcript passage.
-- **Review bar:** progress, open flags, follow-ups, **Ask homeowner** (collected questions, ready to send) and **Export for planning** in Reonic's suggested JSON format.
-- **Live** (`/visits/<id>/live`): the consultant talks while walking through the house; the copilot fills fields and says what's still missing.
 
 ---
 
@@ -213,7 +235,7 @@ Threat model, the hardening pass, known limitations and the Aikido scan: [SECURI
 
 ```
 app/                 pages (start, visits/[id], visits/[id]/live, eval, insights, login, verify) and API routes
-components/          workspace (checklist, photos, flags, research, transcript, review bar), live copilot, auth
+components/          start page (visits with review status, new visit), workspace (checklist, photos, flags, research, transcript, review bar), live copilot, auth
 design-system/       tokens.css, usage guide and logos; aligned with Reonic's own system (Geist, ink on canvas, pills, sunset gradient for AI)
 lib/checklist/       stage 0: Reonic schema, compiler, conditions
 lib/pipeline/        stages 1–5, incremental updates, live voice
