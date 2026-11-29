@@ -1,31 +1,63 @@
 @import "tailwindcss";
 
+/*
+ * EasySite design system in Tailwind. Values come from design-system/tokens.css (the source of
+ * truth, shared with the deck and the film); see design-system/README.md for when to use what.
+ * In short: Reonic's own system. Geist on a warm off-white canvas, near-black ink, zinc neutrals,
+ * pill controls, and the sunset gradient reserved for what the AI produced.
+ */
+
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-noto-serif), Georgia, serif;
 }
 
-/*
- * Reonic visual language: warm off-white canvas, near-black ink,
- * hairline zinc borders, and a warm orange reserved for AI and attention.
- */
 @theme {
   --color-canvas: #fdfdfb;
-  --color-canvas-muted: #f8f8f5;
-  --color-ink: #18181b;
+  --color-canvas-muted: #fbfaf7;
+  --color-sand: #f7f5ef;
+  --color-sand-line: #e5ddd5;
+  --color-ink: #1b1d20;
+  --color-cream: #fffdf7;
+  --color-night: #1f1a1e;
+  --color-night-2: #2b2429;
 
-  --color-accent-50: #fef5ee;
-  --color-accent-100: #fde6d4;
-  --color-accent-200: #f9c9a5;
-  --color-accent-400: #ef8d4f;
-  --color-accent-500: #e8692c;
-  --color-accent-600: #d2561c;
-  --color-accent-700: #ad4416;
+  /* flame: the solid accent, for tints and small marks; the gradient is for larger AI moments */
+  --color-accent-50: #fff4ed;
+  --color-accent-100: #ffe5d3;
+  --color-accent-200: #fec7a6;
+  --color-accent-300: #fca06f;
+  --color-accent-400: #f77b3d;
+  --color-accent-500: #ef5b2a;
+  --color-accent-600: #da4417;
+  --color-accent-700: #b53513;
+  --color-accent-800: #902c15;
+
+  /* Reonic's product runs on shadcn's radius scale with --radius: .625rem */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 28px;
+
+  --shadow-float: 0 20px 60px rgb(0 0 0 / 0.15);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
   color-scheme: light;
-  --ai-gradient: linear-gradient(90deg, #e05a26 0%, #ec8236 55%, #f2a55a 100%);
+  --ai-gradient: linear-gradient(100deg, #f39a1e 0%, #f27a2e 34%, #ef5b2a 58%, #ee6a78 82%, #e45fa8 100%);
+  --ai-mesh:
+    radial-gradient(60% 80% at 8% 12%, #fce7c6 0%, transparent 55%),
+    radial-gradient(70% 90% at 0% 85%, #f7a21b 0%, transparent 60%),
+    radial-gradient(60% 70% at 55% 0%, #ef5b2a 0%, transparent 65%),
+    radial-gradient(70% 80% at 100% 55%, #f2727f 0%, transparent 60%),
+    radial-gradient(55% 60% at 45% 105%, #e964b0 0%, transparent 60%),
+    #f27a2e;
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 /* Kept in the base layer so utilities (e.g. focus-visible:outline-none) can override them. */
@@ -33,7 +65,7 @@
   body {
     background: var(--color-canvas);
     color: var(--color-ink);
-    font-family: var(--font-geist-sans), system-ui, sans-serif;
+    font-family: var(--font-sans);
   }
 
   ::selection {
@@ -41,7 +73,7 @@
   }
 
   :where(a, button, input, textarea, select, [tabindex]):focus-visible {
-    outline: 2px solid rgb(24 24 27 / 0.3);
+    outline: 2px solid rgb(27 29 32 / 0.3);
     outline-offset: 2px;
   }
 }
@@ -55,6 +87,24 @@
 
 @utility bg-ai-gradient {
   background-image: var(--ai-gradient);
+}
+
+/* Reonic's grainy mesh, for one large AI surface per view. Children need `relative` to sit above the grain. */
+@utility bg-ai-mesh {
+  background: var(--ai-mesh);
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--grain);
+    mix-blend-mode: overlay;
+    opacity: 0.55;
+    border-radius: inherit;
+    pointer-events: none;
+  }
 }
 
 /* thin scrollbars for the dense workspace panes */

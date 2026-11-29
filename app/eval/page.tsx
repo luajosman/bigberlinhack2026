@@ -85,7 +85,7 @@ async function Results() {
           {metrics.map((m) => (
             <div key={m.label}>
               <dt className="text-[13px] text-zinc-500">{m.label}</dt>
-              <dd className={cx("mt-1 text-3xl font-normal tabular-nums tracking-[-0.02em]", m.good === false ? "text-red-700" : "text-ink")}>{m.value}</dd>
+              <dd className={cx("mt-1 text-3xl font-normal tabular-nums tracking-[-0.02em]", m.good === false ? "text-rose-700" : "text-ink")}>{m.value}</dd>
               <dd className="mt-1 text-xs leading-snug text-zinc-500">{m.sub}</dd>
             </div>
           ))}
@@ -138,7 +138,7 @@ async function Results() {
                     <ul className="mt-3 space-y-1">
                       {failures.map((f) => (
                         <li key={f} className="flex gap-2 text-[13px] leading-snug text-zinc-600">
-                          <CircleX className="mt-0.5 size-3.5 shrink-0 text-red-600" />
+                          <CircleX className="mt-0.5 size-3.5 shrink-0 text-rose-600" />
                           {f}
                         </li>
                       ))}
@@ -203,7 +203,7 @@ function Stat({ label, value, ok }: { label: string; value: string; ok: boolean 
   return (
     <div>
       <div className="text-xs text-zinc-500">{label}</div>
-      <div className={cx("mt-0.5 font-medium tabular-nums", ok ? "text-ink" : "text-red-700")}>{value}</div>
+      <div className={cx("mt-0.5 font-medium tabular-nums", ok ? "text-ink" : "text-rose-700")}>{value}</div>
     </div>
   );
 }

@@ -212,6 +212,7 @@ Threat model, the hardening pass, known limitations and the Aikido scan: [SECURI
 ```
 app/                 pages (start, visits/[id], visits/[id]/live, eval, insights, login, verify) and API routes
 components/          workspace (checklist, photos, flags, research, transcript, review bar), live copilot, auth
+design-system/       tokens.css, usage guide and logos; aligned with Reonic's own system (Geist, ink on canvas, pills, sunset gradient for AI)
 lib/checklist/       stage 0: Reonic schema, compiler, conditions
 lib/pipeline/        stages 1–5, incremental updates, live voice
 lib/llm/gemini.ts    the single Gemini client: structured output, cache, retries, tracing
