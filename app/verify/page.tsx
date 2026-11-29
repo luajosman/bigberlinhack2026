@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { VerifyForm } from "./VerifyForm";
 
-export const metadata = { title: "Verify · Site Visit Copilot" };
+export const metadata = { title: "Verify · EasySite" };
 
 export default function VerifyPage() {
   return (

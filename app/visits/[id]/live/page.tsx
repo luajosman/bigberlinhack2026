@@ -5,7 +5,7 @@ import { progressOf } from "@/lib/pipeline/live";
 import { loadVisit } from "@/lib/store";
 import { gradiumConfigured } from "@/lib/voice/gradium";
 
-export const metadata = { title: "Live · Site Visit Copilot" };
+export const metadata = { title: "Live · EasySite" };
 
 /** The on-site voice copilot: the consultant talks, the checklist fills, the copilot says what's still missing. */
 export default function LivePage({ params }: PageProps<"/visits/[id]/live">) {

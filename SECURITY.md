@@ -1,6 +1,6 @@
 # Security
 
-Site Visit Copilot handles personal data: photos of people's homes, recorded conversations with homeowners (names, income questions, phone numbers for the grid operator), plus API keys for six services. This page lists how that is protected, what we changed in a hardening pass, what is still open, and how to report a problem.
+EasySite handles personal data: photos of people's homes, recorded conversations with homeowners (names, income questions, phone numbers for the grid operator), plus API keys for six services. This page lists how that is protected, what we changed in a hardening pass, what is still open, and how to report a problem.
 
 ## How the app is protected
 

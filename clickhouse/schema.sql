@@ -1,4 +1,4 @@
--- Site Visit Copilot event store. Append-only; current state is derived with argMax.
+-- EasySite event store. Append-only; current state is derived with argMax.
 CREATE DATABASE IF NOT EXISTS site_visit;
 
 -- Observe: one row per model call

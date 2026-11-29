@@ -1,10 +1,10 @@
-# Site Visit Copilot
+# EasySite
 
 **From site-visit photos and a conversation to a filled-out installer checklist, with evidence for every answer and flags for what's missing, contradictory or easy to overlook.**
 
 Built for the Reonic track at Big Berlin Hack 2026. After visiting a home, an installer's consultant fills out a checklist in Reonic: roof, meter cabinet, heating, where a heat pump could go, what the customer wants. Planners design the solar, battery and heat pump system from it. Filling it by hand is slow, and the expensive things slip through: an outdated meter cabinet, an asbestos roof, a photo nobody took. They surface later, as a second visit or a surprise on installation day.
 
-Site Visit Copilot takes the unsorted photos and the meeting transcript (or the consultant's voice, live on site), fills the checklist, shows where every answer comes from, and flags the gaps.
+EasySite takes the unsorted photos and the meeting transcript (or the consultant's voice, live on site), fills the checklist, shows where every answer comes from, and flags the gaps.
 
 ![Workspace of the Keller residence test visit: checklist on the left, an answer with its sources in the middle, flags on the right](docs/screenshots/workspace.jpg)
 
