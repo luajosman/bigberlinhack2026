@@ -135,10 +135,10 @@ Test visits: *surprises* (asbestos, old meter cabinet), *conflicts* (photo vs. h
 | Partner | Used for | Status |
 |---|---|---|
 | **Google Gemini** | Every model step: photos (Gemini 4 Hydrogen, bounding boxes), conversation and cross-check (Gemini 4 Neon), AI review, next-question agent | live |
-| **Gradium** | Live voice copilot: browser streams 24 kHz PCM straight to Gradium STT with a single-use token; VAD ends the turn; the next question is spoken with Gradium TTS | built; needs `GRADIUM_API_KEY` (text mode without it) |
-| **Vonage** | Two-factor sign-in: password + Verify v2 code (SMS, voice-call fallback); step-limited and rate-limited | built; needs a Vonage application (dev mode without it) |
-| **ClickHouse** | Event store for every model call, answer, flag, edit, sign-in and eval metric; `/insights` with SQL over it (latency quantiles per stage, latest answer per field, what consultants miss most across visits, access audit) | built; local JSONL fallback until a service is configured |
-| **Tavily** | Planner research brief: one search per topic the visit raises (Germany-boosted, advanced depth, cached by request), turned into cited planning points on the flags and a fact-check of what was said about rules, amounts and subsidies. Only a postcode or town is ever sent, never names or addresses | built; needs `TAVILY_API_KEY` (skipped without it) |
+| **Gradium** | Live voice copilot: browser streams 24 kHz PCM straight to Gradium STT with a single-use token; VAD ends the turn; the next question is spoken with Gradium TTS | live; token, speech synthesis and recognition verified end to end (a sentence spoken with Gradium's voice comes back word for word); text mode without `GRADIUM_API_KEY` |
+| **Vonage** | Two-factor sign-in: password + Verify v2 code (SMS, voice-call fallback); step-limited and rate-limited | live on the deployed app (Vonage application, JWT auth); without one, a dev mode prints the code to the server log (never in production) |
+| **ClickHouse** | Event store for every model call, answer, flag, edit, sign-in and eval metric; `/insights` with SQL over it (latency quantiles per stage, latest answer per field, what consultants miss most across visits, access audit) | live on ClickHouse Cloud (Frankfurt), 7 tables; on Vercel, events are flushed after each response with `after()`, and a live sign-in reaches ClickHouse within seconds; local JSONL fallback (and `npm run ch:replay`) without a service |
+| **Tavily** | Planner research brief: one search per topic the visit raises (Germany-boosted, advanced depth, cached by request), turned into cited planning points on the flags and a fact-check of what was said about rules, amounts and subsidies. Only a postcode or town is ever sent, never names or addresses | live; skipped without `TAVILY_API_KEY` |
 | **Aikido** | Security scanning of this repository; findings and fixes are tracked in [SECURITY.md](SECURITY.md) | connected; first full scan of `main` on 29 Nov 2026: **0 open issues**, after a hardening pass (CSP, origin check, rate and size limits) |
 
 ---
@@ -233,7 +233,7 @@ scripts/             CLI: create/run visits, eval, model comparisons, setup
 
 - The challenge photos and transcripts don't come from the same visits; test visits pair them by hand, so some photos don't match the conversation (the AI review sometimes notices and says so).
 - Reading the conversation with low thinking misses a few answers that full thinking finds (the trade-off for 47 s instead of 143 s).
-- The live voice copilot's streaming STT and TTS are untested until a Gradium key is set; follow-up marks in the review flow are stored in the browser, not in the visit; "already asked" questions in Live are kept per browser session.
+- The live voice copilot's Gradium token, speech synthesis and recognition are verified end to end through the API, but the browser microphone path is only tested by hand; follow-up marks in the review flow are stored in the browser, not in the visit; "already asked" questions in Live are kept per browser session.
 - One consultant account (plus an optional demo account) from configuration; no user management.
 - Visit state is stored as JSON files on disk; fine for the demo, not for many users.
 - Rules and coverage find checklist items by English label patterns. Another checklist built from Reonic's blocks compiles and fills, but rules for differently worded or non-English labels need new patterns. Prompts, UI and voice (en-us) are English only.
