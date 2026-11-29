@@ -39,6 +39,8 @@ const SECURITY_LABEL: Record<string, string> = {
   mfa_resent: "Codes re-sent",
   login_rate_limited: "Blocked: too many logins",
   mfa_rate_limited: "Blocked: too many codes",
+  share_created: "Read-only share links created",
+  share_view: "Read-only share link views",
   logout: "Sign-outs",
 };
 

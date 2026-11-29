@@ -10,7 +10,8 @@ import { securityHeaders } from "@/lib/security/headers";
  * Security headers come from next.config.ts and are repeated on the responses created here.
  */
 
-const PUBLIC = /^\/(?:login|verify)(?:\/|$)|^\/api\/auth\//;
+// sign-in, plus read-only share links (signed, expiring, one visit; see lib/auth/share.ts)
+const PUBLIC = /^\/(?:login|verify)(?:\/|$)|^\/api\/auth\/|^\/s\/|^\/api\/share\//;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export async function proxy(req: NextRequest) {

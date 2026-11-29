@@ -1,4 +1,4 @@
-import { ChevronLeft, LoaderCircle, Mic, RefreshCw } from "lucide-react";
+import { ChevronLeft, Link2, LoaderCircle, Mic, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -15,6 +15,7 @@ export function WorkspaceHeader({
   onRun,
   running = false,
   liveHref,
+  onShare,
 }: {
   title: string;
   date: string;
@@ -27,6 +28,8 @@ export function WorkspaceHeader({
   running?: boolean;
   /** the on-site voice copilot for this visit (stored visits only) */
   liveHref?: string;
+  /** create a read-only share link for this visit (stored visits only) */
+  onShare?: () => void;
 }) {
   const viewSwitch = (stretch: boolean) => (
     <SegmentedControl
@@ -62,6 +65,12 @@ export function WorkspaceHeader({
         <div className="hidden sm:block">{viewSwitch(false)}</div>
 
         <div className="flex min-w-8 items-center justify-end gap-2 sm:flex-1">
+          {onShare && (
+            <Button variant="secondary" size="sm" onClick={onShare} aria-label="Copy a read-only share link">
+              <Link2 />
+              <span className="hidden sm:inline">Share</span>
+            </Button>
+          )}
           {liveHref && (
             <ButtonLink href={liveHref} variant="secondary" size="sm" aria-label="Open the live copilot">
               <Mic />

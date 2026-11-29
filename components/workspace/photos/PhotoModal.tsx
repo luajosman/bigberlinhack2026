@@ -48,6 +48,7 @@ export function PhotoModal({
             photo={photo}
             observation={observation}
             className="w-full max-w-sm rounded-md md:max-w-none"
+            fit="contain"
             labels="active"
             boxes={facts
               .map((f, i) => (f.box ? { box: f.box, label: `${humanizeKey(f.key)}: ${f.value}`, active: i === active } : null))
