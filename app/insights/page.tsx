@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/ui/SiteHeader";
 import { getInsights, type Insights } from "@/lib/analytics/insights";
 import { cx } from "@/lib/ui/meta";
 
-export const metadata = { title: "Insights · Site Visit Copilot" };
+export const metadata = { title: "Insights · EasySite" };
 
 export default function InsightsPage() {
   return (

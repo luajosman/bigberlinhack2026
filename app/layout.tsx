@@ -6,7 +6,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Site Visit Copilot",
+  title: "EasySite",
   description: "Turns site-visit photos and conversations into a filled installer checklist, with evidence and flags.",
 };
 

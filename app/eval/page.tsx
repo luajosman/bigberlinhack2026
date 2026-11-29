@@ -8,7 +8,7 @@ import type { PhotoBenchmark } from "@/lib/eval/photos";
 import type { CaseExpect, CaseScore } from "@/lib/eval/score";
 import { cx, formatDate } from "@/lib/ui/meta";
 
-export const metadata = { title: "Eval · Site Visit Copilot" };
+export const metadata = { title: "Eval · EasySite" };
 
 type EvalResults = {
   evalRunId: string;
