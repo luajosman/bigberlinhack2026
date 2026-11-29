@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Flag as FlagIcon, Pencil, Undo2 } from "lucide-react";
+import { ArrowRight, Check, CheckCheck, Flag as FlagIcon, Pencil, Undo2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Kbd, StatusIcon } from "@/components/ui/StatusIcon";
@@ -16,7 +16,6 @@ export type ItemDetailProps = {
   sources: Source[];
   flags: Flag[];
   onChange: (value: ItemValue) => void;
-  onConfirm: () => void;
   onRevert: (() => void) | null;
   onOpenPhoto: (photoId: string, factKey?: string) => void;
   onShowSegment: (segmentId: string) => void;
@@ -29,6 +28,13 @@ export type ItemDetailProps = {
   onHoverEvidence: (n: number | null) => void;
   /** false while a dialog is open, so A/E/F don't act behind it */
   shortcutsEnabled: boolean;
+  /** accept this answer and move to the next item that still needs review */
+  onAcceptNext: () => void;
+  /** move to the next item that still needs review; null when nothing else is left */
+  onNext: (() => void) | null;
+  /** confident AI suggestions in this section that can be accepted together (2 or more) */
+  sectionSuggestions: { section: string; count: number; threshold: number } | null;
+  onAcceptSection: () => void;
 };
 
 export function isTypingTarget(target: EventTarget | null): boolean {
@@ -60,8 +66,7 @@ export function ItemDetail(props: ItemDetailProps) {
       const key = e.key.toLowerCase();
       if (key === "a" && canAccept) {
         e.preventDefault();
-        props.onConfirm();
-        setEditing(false);
+        props.onAcceptNext();
       } else if (key === "e" && !isSignature && !editing) {
         e.preventDefault();
         startEdit();
@@ -119,6 +124,19 @@ export function ItemDetail(props: ItemDetailProps) {
       {item.hint && <p className="mt-5 text-sm leading-relaxed text-zinc-500">{item.hint}</p>}
       {result?.note && <Note status={status} note={result.note} />}
 
+      {props.sectionSuggestions && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 bg-canvas px-4 py-2.5 text-[13px] text-zinc-600">
+          <CheckCheck className="size-4 shrink-0 text-emerald-600" />
+          <span className="min-w-0 flex-1">
+            <span className="font-medium text-ink">{props.sectionSuggestions.count} AI suggestions</span> in {props.sectionSuggestions.section} have{" "}
+            {props.sectionSuggestions.threshold}% confidence or more.
+          </span>
+          <Button size="xs" variant="secondary" onClick={props.onAcceptSection}>
+            Accept all {props.sectionSuggestions.count}
+          </Button>
+        </div>
+      )}
+
       <section className="mt-8">
         <SectionTitle>Answer</SectionTitle>
         <div
@@ -138,14 +156,8 @@ export function ItemDetail(props: ItemDetailProps) {
 
           <div className="flex flex-wrap items-center gap-1.5 border-t border-zinc-100 bg-canvas px-3 py-2.5">
             {canAccept && (
-              <Button
-                size="xs"
-                onClick={() => {
-                  props.onConfirm();
-                  setEditing(false);
-                }}
-              >
-                <Check /> Accept <Kbd tone="dark">A</Kbd>
+              <Button size="xs" onClick={props.onAcceptNext} title="Accept this answer and go to the next one to review">
+                <Check /> Accept &amp; next <Kbd tone="dark">A</Kbd>
               </Button>
             )}
             {!isSignature && !editing && (
@@ -172,9 +184,14 @@ export function ItemDetail(props: ItemDetailProps) {
                 <Undo2 /> Back to AI answer
               </Button>
             )}
-            <span className="ml-auto px-1 py-1 text-xs text-zinc-400">{caption(review, status, isSignature)}</span>
+            {props.onNext && (
+              <Button size="xs" variant="ghost" onClick={props.onNext} className="ml-auto" title="Go to the next answer that still needs review">
+                Next <ArrowRight />
+              </Button>
+            )}
           </div>
         </div>
+        <p className="mt-2 px-1 text-xs text-zinc-500">{caption(review, status, isSignature)}</p>
       </section>
 
       <section className="mt-10">
