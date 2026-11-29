@@ -18,7 +18,7 @@ import type { ItemResult, ItemSpec, ItemStatus } from "@/lib/types";
 /** Status is carried by icon shape first, colour second. */
 export const STATUS_META: Record<ItemStatus, { label: string; icon: LucideIcon; text: string; dot: string }> = {
   filled: { label: "Filled", icon: CircleCheck, text: "text-emerald-600", dot: "bg-emerald-500" },
-  missing: { label: "Missing", icon: CircleDashed, text: "text-zinc-400", dot: "bg-zinc-300" },
+  missing: { label: "Missing", icon: CircleDashed, text: "text-zinc-500", dot: "bg-zinc-300" },
   conflict: { label: "Conflict", icon: TriangleAlert, text: "text-accent-500", dot: "bg-accent-500" },
   needs_human: { label: "Needs review", icon: CircleUserRound, text: "text-sky-600", dot: "bg-sky-500" },
 };

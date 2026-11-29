@@ -73,7 +73,7 @@ How a visit moves through the app, from sign-in to the export for planning.
 
 ![The export check before handing over: AI suggestions not yet accepted, required items without an answer, open flags](docs/screenshots/export-check.jpg)
 
-Keyboard: J/K next and previous item, A accept & next, E edit, F follow up. **Insights** (pipeline and review analytics) and **Eval** (how we test it) are in the header of the overview pages.
+Keyboard: J/K next and previous item, A accept & next, E edit, F follow up. The **?** next to the checklist filter explains the status icons and these shortcuts. **Insights** (pipeline and review analytics) and **Eval** (how we test it) are in the header of the overview pages.
 
 ---
 

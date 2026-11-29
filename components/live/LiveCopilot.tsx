@@ -148,7 +148,7 @@ export function LiveCopilot({ visitId, title, initialProgress, gradium }: { visi
     setS("connecting");
     try {
       const tok = await fetch("/api/voice/token", { cache: "no-store" });
-      if (!tok.ok) throw new Error(tok.status === 503 ? "Gradium isn't configured: type your notes below." : "Could not reach Gradium.");
+      if (!tok.ok) throw new Error(tok.status === 503 ? "Voice input isn't available here. Type your notes below." : "Could not start voice input.");
       const { token, wsUrl } = (await tok.json()) as { token: string; wsUrl: string };
 
       const media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
@@ -180,7 +180,7 @@ export function LiveCopilot({ visitId, title, initialProgress, gradium }: { visi
             void submit(text);
           }
         } else if (msg.type === "error") {
-          setError(`Gradium: ${msg.message}`);
+          setError(`Voice input: ${msg.message}`);
           stop();
         }
       };
@@ -240,7 +240,7 @@ export function LiveCopilot({ visitId, title, initialProgress, gradium }: { visi
           </div>
         </div>
         <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-medium", gradium ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-500")}>
-          {gradium ? "Gradium voice" : "Text mode"}
+          {gradium ? "Voice" : "Text mode"}
         </span>
       </header>
 
@@ -269,7 +269,7 @@ export function LiveCopilot({ visitId, title, initialProgress, gradium }: { visi
         <p className="mt-3 text-sm text-zinc-500">
           {
             {
-              idle: gradium ? "Tap and just talk while you walk through the house" : "Gradium isn't configured: type your notes",
+              idle: gradium ? "Tap and just talk while you walk through the house" : "Voice input isn't available here. Type your notes below.",
               connecting: "Connecting…",
               listening: "Listening…",
               thinking: "Updating the checklist…",
@@ -313,7 +313,7 @@ export function LiveCopilot({ visitId, title, initialProgress, gradium }: { visi
 
       <div className="mt-auto pt-8">
         {notes.length > 0 && (
-          <ul className="mb-3 space-y-1 text-xs text-zinc-400">
+          <ul className="mb-3 space-y-1 text-xs text-zinc-500">
             {notes.slice(-3).map((n, i) => (
               <li key={i} className="truncate">
                 You: {n}

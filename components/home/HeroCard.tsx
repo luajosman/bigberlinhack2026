@@ -42,7 +42,7 @@ export function HeroCard() {
             <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent-100 text-[11px] font-medium text-accent-700">1</span>
             <div className="min-w-0">
               <p className="font-serif text-[14px] leading-snug text-ink">&ldquo;It&apos;s the old one with the screw fuses.&rdquo;</p>
-              <p className="mt-0.5 font-mono text-[11px] text-zinc-400">Homeowner · 06:12 · #10</p>
+              <p className="mt-0.5 font-mono text-[11px] text-zinc-500">Homeowner · 06:12 · #10</p>
             </div>
           </li>
           <li className="flex gap-3">
@@ -52,7 +52,7 @@ export function HeroCard() {
                 <ScanSearch className="size-3.5 shrink-0 text-accent-600" />
                 Wooden board, screw-in fuses, no free meter space
               </p>
-              <p className="mt-0.5 font-mono text-[11px] text-zinc-400">Photo p04 · box 3 of 4</p>
+              <p className="mt-0.5 font-mono text-[11px] text-zinc-500">Photo p04 · box 3 of 4</p>
             </div>
           </li>
         </ol>

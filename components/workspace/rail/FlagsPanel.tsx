@@ -52,7 +52,7 @@ export function FlagsPanel({
           >
             <ChevronRight className={cx("size-3.5 transition-transform", showClosed && "rotate-90")} />
             Resolved &amp; acknowledged
-            <span className="tabular-nums text-zinc-400">{closed.length}</span>
+            <span className="tabular-nums text-zinc-500">{closed.length}</span>
           </button>
           {showClosed && (
             <ul className="mt-1 space-y-px">
@@ -66,7 +66,7 @@ export function FlagsPanel({
                     <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
                     <span>
                       <span className="line-through decoration-zinc-300">{f.text}</span>
-                      <span className="ml-1.5 text-zinc-400">{stateOf(f)}</span>
+                      <span className="ml-1.5 text-zinc-500">{stateOf(f)}</span>
                     </span>
                   </button>
                 </li>
@@ -93,7 +93,7 @@ function FlagRow({ flag, active, onSelect, onAcknowledge }: { flag: Flag; active
         <span className={cx("font-medium", level.text)}>{level.label}</span>
         <span className="text-zinc-300">·</span>
         <span className="text-zinc-500">{FLAG_KIND_LABEL[flag.kind]}</span>
-        <span className="ml-auto text-zinc-400">{FLAG_ORIGIN_LABEL[flag.origin]}</span>
+        <span className="ml-auto text-zinc-500">{FLAG_ORIGIN_LABEL[flag.origin]}</span>
       </div>
 
       <button
@@ -106,16 +106,19 @@ function FlagRow({ flag, active, onSelect, onAcknowledge }: { flag: Flag; active
       {flag.suggestedAction && <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600">{flag.suggestedAction}</p>}
 
       {flag.research && flag.research.points.length > 0 && (
-        <div className="mt-2 rounded-lg border border-zinc-200 bg-white px-3 py-2">
-          <p className="text-xs font-medium text-zinc-500">Why it matters · web research</p>
-          <ul className="mt-1 space-y-1">
+        <details className="group/why mt-2 rounded-lg border border-zinc-200 bg-white">
+          <summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-500 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-3.5 shrink-0 transition-transform group-open/why:rotate-90" />
+            Why it matters · {flag.research.points.length} point{flag.research.points.length === 1 ? "" : "s"} from web research
+          </summary>
+          <ul className="space-y-1 px-3 pb-2">
             {flag.research.points.map((p, i) => (
               <li key={i} className="text-[13px] leading-relaxed text-zinc-600">
                 {p}
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
 
       {flag.sources && flag.sources.length > 0 && (
