@@ -1,5 +1,6 @@
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataDir } from "@/lib/data-dir";
 import { demoChecklist, demoVisit } from "@/lib/demo/fixture";
 import { CompiledChecklist, Visit, type ItemSpec } from "@/lib/types";
 
@@ -11,7 +12,7 @@ import { CompiledChecklist, Visit, type ItemSpec } from "@/lib/types";
  * The hand-written "demo" visit lives in code (lib/demo/fixture.ts).
  */
 
-export const VISITS_DIR = path.join(process.cwd(), "data", "visits");
+const visitsDir = () => dataDir("visits");
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const PHOTO_ID_RE = /^p\d{2,4}$/;
 
@@ -21,7 +22,7 @@ export function isValidVisitId(id: string): boolean {
 
 export function visitDir(id: string): string {
   if (!isValidVisitId(id)) throw new Error(`invalid visit id: ${id}`);
-  return path.join(VISITS_DIR, id);
+  return path.join(visitsDir(), id);
 }
 
 export async function loadVisit(id: string): Promise<{ visit: Visit; checklist: ItemSpec[] } | null> {
@@ -55,14 +56,14 @@ export async function saveVisit(visit: Visit, checklist?: CompiledChecklist): Pr
 export async function listVisits(): Promise<{ id: string; title: string; createdAt: string; photos: number }[]> {
   let names: string[] = [];
   try {
-    names = await readdir(VISITS_DIR);
+    names = await readdir(visitsDir());
   } catch {
     return [];
   }
   const out = [];
   for (const id of names.filter(isValidVisitId)) {
     try {
-      const v = Visit.parse(JSON.parse(await readFile(path.join(VISITS_DIR, id, "visit.json"), "utf8")));
+      const v = Visit.parse(JSON.parse(await readFile(path.join(visitsDir(), id, "visit.json"), "utf8")));
       out.push({ id: v.id, title: v.title, createdAt: v.createdAt, photos: v.photos.length });
     } catch {
       /* skip incomplete folders */
@@ -74,5 +75,5 @@ export async function listVisits(): Promise<{ id: string; title: string; created
 /** Absolute path of a stored photo, or null if the ids are invalid. Guards against path traversal. */
 export function photoFilePath(visitId: string, photoId: string): string | null {
   if (!isValidVisitId(visitId) || !PHOTO_ID_RE.test(photoId)) return null;
-  return path.join(VISITS_DIR, visitId, "photos", `${photoId}.jpg`);
+  return path.join(visitsDir(), visitId, "photos", `${photoId}.jpg`);
 }

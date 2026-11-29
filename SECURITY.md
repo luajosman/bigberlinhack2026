@@ -71,7 +71,7 @@ We list these rather than hide them:
 - **`'unsafe-inline'` scripts.** The app uses partial prerendering, which Next.js doesn't support with nonce-based CSP. There is no path that renders user input as HTML, so the remaining risk is low, but a strict CSP would need nonces or the experimental SRI support.
 - **In-memory rate limits.** Fine for one server process; they reset on restart and don't work across several instances. The IP comes from `x-forwarded-for`, so the per-IP limit is only reliable behind a proxy that sets it. The per-account limit doesn't depend on it.
 - **Sessions can't be revoked one by one.** Sessions are stateless JWTs: signing out deletes the cookie, but a stolen token stays valid until it expires (12 h). Rotating `SESSION_SECRET` ends all sessions.
-- **One consultant account, no roles.** Every signed-in user sees every visit. A real deployment needs per-company tenancy.
+- **One consultant account, no roles.** Every signed-in user sees every visit. The optional demo account (`demo` / `demo`, `npm run auth:setup -- --demo`) has a guessable password, so the second factor is all that protects it: its code goes to the consultant's phone unless `DEMO_PHONE` is set. Leave `DEMO_*` unset on a public deployment. A real deployment needs per-company tenancy.
 - **No encryption at rest.** Visit data is JSON on disk; production would rely on encrypted storage and a retention policy. ClickHouse events contain checklist answers and need the same.
 - **Development mode.** Without Vonage credentials, the sign-in code is printed to the server log so the app can be tried locally. This never happens in production.
 - **No malware scanning of uploads.** Re-encoding every photo removes anything that isn't image data, but files are not scanned.

@@ -1,0 +1,20 @@
+# The Vercel CLI doesn't read .gitignore, so this list decides what gets uploaded.
+
+# secrets: set them as Vercel environment variables instead
+.env*
+!.env.example
+*.pem
+*.key
+
+# local build output and dependencies (Vercel installs and builds on its own)
+node_modules
+.next
+out
+*.tsbuildinfo
+.claude
+
+# challenge material the deployed app doesn't read (eval and smoke scripts only)
+data/reonic-challenge/images
+data/reonic-challenge/contact-sheets
+data/reonic-challenge/transcript-*.json
+eval/results/history
