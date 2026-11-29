@@ -309,7 +309,7 @@ export function LiveCopilot({ visitId, title, initialProgress, gradium }: { visi
         </section>
       )}
 
-      {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-4 text-sm text-rose-700">{error}</p>}
 
       <div className="mt-auto pt-8">
         {notes.length > 0 && (

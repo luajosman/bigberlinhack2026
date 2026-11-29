@@ -85,7 +85,7 @@ export function NewVisitForm() {
         {busy ? <LoaderCircle className="animate-spin" /> : <Upload />}
         {busy ? "Uploading…" : "Create & fill checklist"}
       </Button>
-      {error && <p className="text-sm text-red-700 md:col-span-2">{error}</p>}
+      {error && <p className="text-sm text-rose-700 md:col-span-2">{error}</p>}
     </form>
   );
 }

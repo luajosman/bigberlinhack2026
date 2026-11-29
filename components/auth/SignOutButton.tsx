@@ -14,7 +14,7 @@ export function SignOutButton() {
         router.replace("/login");
         router.refresh();
       }}
-      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] text-zinc-500 hover:bg-zinc-100 hover:text-ink"
+      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] text-zinc-500 hover:bg-zinc-100 hover:text-ink"
     >
       <LogOut className="size-3.5" />
       <span className="hidden sm:inline">Sign out</span>

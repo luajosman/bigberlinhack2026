@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { HeroCard } from "@/components/home/HeroCard";
 import { NewVisitForm } from "@/components/home/NewVisitForm";
 import { StoredVisits } from "@/components/home/StoredVisits";
 import { ButtonLink } from "@/components/ui/Button";
@@ -27,22 +28,25 @@ export default function Home() {
       <SiteHeader current="visits" tagline="Reonic track · Big Berlin Hack 2026" />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
-        <section className="pb-16 pt-14 sm:pb-24 sm:pt-24">
-          <h1 className="max-w-3xl text-[40px] font-normal leading-[1.06] tracking-[-0.035em] text-ink sm:text-[58px]">
-            From site-visit photos to a <span className="text-ai-gradient">filled-out checklist</span>.
-          </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-600">
-            Drop in the photos and the conversation. The copilot sorts the photos, fills every field with evidence, and flags
-            what&apos;s missing, contradictory or easy to overlook.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-2">
-            <ButtonLink href="/visits/demo">
-              Open demo visit <ArrowUpRight />
-            </ButtonLink>
-            <ButtonLink href="#how-it-works" variant="ghost">
-              How it works
-            </ButtonLink>
+        <section className="grid items-center gap-12 pb-16 pt-12 sm:pb-24 sm:pt-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-16">
+          <div className="min-w-0">
+            <h1 className="max-w-3xl text-[40px] font-normal leading-[1.04] tracking-[-0.02em] text-ink sm:text-[54px]">
+              From site-visit photos to a <span className="text-ai-gradient">filled-out checklist</span>.
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-zinc-600">
+              Drop in the photos and the conversation. The copilot sorts the photos, fills every field with evidence, and flags
+              what&apos;s missing, contradictory or easy to overlook.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-2">
+              <ButtonLink href="/visits/demo">
+                Open demo visit <ArrowUpRight />
+              </ButtonLink>
+              <ButtonLink href="#how-it-works" variant="secondary">
+                How it works
+              </ButtonLink>
+            </div>
           </div>
+          <HeroCard />
         </section>
 
         <section aria-labelledby="visits-heading">

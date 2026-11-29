@@ -92,8 +92,8 @@ function EvidenceRow({
           )}
           {obs?.caption && <p className="mt-1 text-sm leading-relaxed text-zinc-600">{obs.caption}</p>}
           {obs && obs.quality.issues.length > 0 && (
-            <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-red-700">
-              <span className="size-1.5 rounded-full bg-red-600" />
+            <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-rose-700">
+              <span className="size-1.5 rounded-full bg-rose-600" />
               {obs.quality.issues.join(" · ")}
             </p>
           )}
@@ -106,7 +106,7 @@ function EvidenceRow({
   const seg = source?.segments.find((s) => s.id === evidence.segmentId);
   return (
     <div className="py-4">
-      <blockquote className="text-[15px] leading-relaxed text-ink">&ldquo;{evidence.quote}&rdquo;</blockquote>
+      <blockquote className="font-serif text-[15px] leading-relaxed text-ink">&ldquo;{evidence.quote}&rdquo;</blockquote>
       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
         <span className="font-medium text-zinc-700">{evidence.speaker}</span>
         {seg?.start !== undefined && <span className="tabular-nums">{formatTime(seg.start)}</span>}

@@ -45,7 +45,7 @@ export function LoginForm() {
           <span className="text-xs font-medium text-zinc-500">Password</span>
           <input className={`mt-1 ${inputClass}`} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
-        {error && <p className="text-sm text-red-700">{error}</p>}
+        {error && <p className="text-sm text-rose-700">{error}</p>}
         <Button type="submit" disabled={busy} className="mt-2 w-full">
           {busy && <LoaderCircle className="animate-spin" />}
           {busy ? "Checking…" : "Continue"}

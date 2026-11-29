@@ -114,8 +114,8 @@ export function PhotoModal({
                   <Metric label="Brightness" value={q.brightness} bad={q.dark} />
                 </div>
                 {q.issues.length > 0 ? (
-                  <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-red-700">
-                    <span className="size-1.5 rounded-full bg-red-600" />
+                  <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-rose-700">
+                    <span className="size-1.5 rounded-full bg-rose-600" />
                     {q.issues.join(" · ")}
                   </p>
                 ) : (
@@ -168,8 +168,8 @@ function Metric({ label, value, bad }: { label: string; value?: number; bad: boo
   return (
     <div className="rounded-lg border border-zinc-200 px-3 py-2">
       <div className="text-xs text-zinc-500">{label}</div>
-      <div className={cx("mt-0.5 inline-flex items-center gap-1.5 text-sm font-medium tabular-nums", bad ? "text-red-700" : "text-ink")}>
-        {bad && <span className="size-1.5 rounded-full bg-red-600" />}
+      <div className={cx("mt-0.5 inline-flex items-center gap-1.5 text-sm font-medium tabular-nums", bad ? "text-rose-700" : "text-ink")}>
+        {bad && <span className="size-1.5 rounded-full bg-rose-600" />}
         {value ?? "–"}
       </div>
     </div>

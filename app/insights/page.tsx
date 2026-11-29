@@ -102,7 +102,7 @@ async function Dashboard() {
                     <td className="py-2 text-right">{x.p50 ? `${(x.p50 / 1000).toFixed(1)} s` : "–"}</td>
                     <td className="py-2 text-right">{x.p95 ? `${(x.p95 / 1000).toFixed(1)} s` : "–"}</td>
                     <td className="py-2 text-right">{fmt(x.inputTokens + x.outputTokens)}</td>
-                    <td className={cx("py-2 text-right", x.errors > 0 && "text-red-700")}>{x.errors}</td>
+                    <td className={cx("py-2 text-right", x.errors > 0 && "text-rose-700")}>{x.errors}</td>
                   </tr>
                 ))}
               </tbody>
@@ -122,7 +122,7 @@ async function Dashboard() {
                   <span className="w-14 shrink-0 tabular-nums text-zinc-500">
                     {f.visits} visit{f.visits === 1 ? "" : "s"}
                   </span>
-                  <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", f.level === "high" ? "bg-red-600" : f.level === "medium" ? "bg-accent-500" : "bg-zinc-400")} />
+                  <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", f.level === "high" ? "bg-rose-600" : f.level === "medium" ? "bg-accent-500" : "bg-zinc-400")} />
                   <span className="leading-snug text-zinc-700">
                     {/* the grouped flag's text lists one visit's fields; show the category across visits */}
                     {f.flagId.startsWith("missing-answers:") ? f.text.replace(/^\d+ required answers? missing in ("[^"]*")[\s\S]*$/, "Required answers missing in $1") : f.text}
@@ -213,7 +213,7 @@ function Rows({ rows, empty }: { rows: (string | boolean)[][]; empty: string }) 
       {rows.map(([label, value, bad]) => (
         <li key={String(label)} className="flex justify-between py-1.5 text-[13px]">
           <span className="text-zinc-700">{label}</span>
-          <span className={cx("tabular-nums", bad ? "text-red-700" : "text-zinc-500")}>{value}</span>
+          <span className={cx("tabular-nums", bad ? "text-rose-700" : "text-zinc-500")}>{value}</span>
         </li>
       ))}
     </ul>

@@ -24,7 +24,7 @@ export const STATUS_META: Record<ItemStatus, { label: string; icon: LucideIcon; 
 };
 
 export const FLAG_LEVEL_META = {
-  high: { label: "High", dot: "bg-red-600", text: "text-red-700" },
+  high: { label: "High", dot: "bg-rose-600", text: "text-rose-700" },
   medium: { label: "Medium", dot: "bg-accent-500", text: "text-accent-700" },
   low: { label: "Low", dot: "bg-zinc-400", text: "text-zinc-600" },
 } as const;

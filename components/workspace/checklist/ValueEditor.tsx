@@ -202,7 +202,7 @@ function ImageSlotEditor({
               <button
                 type="button"
                 onClick={() => onChange(assigned.filter((x) => x !== id))}
-                className="absolute right-1.5 top-1.5 rounded-full bg-white p-1 text-zinc-500 shadow-sm ring-1 ring-zinc-200 transition hover:text-red-600 focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+                className="absolute right-1.5 top-1.5 rounded-full bg-white p-1 text-zinc-500 shadow-sm ring-1 ring-zinc-200 transition hover:text-rose-600 focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
                 aria-label={`Remove ${photo.originalName} from this slot`}
               >
                 <X className="size-3.5" />
