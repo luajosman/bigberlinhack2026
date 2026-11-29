@@ -18,6 +18,17 @@ EasySite handles personal data: photos of people's homes, recorded conversations
 | Error messages leaking internals | API errors are JSON without stack traces or file paths | [`lib/api.ts`](lib/api.ts) |
 | Vulnerable dependencies | `npm audit`: 0 known vulnerabilities (28 Nov 2026) | `package-lock.json` |
 
+### Read-only share links
+
+Judges can't receive our 2FA code, so one visit can be shared read-only through a link, like "anyone with the link" in a document tool:
+
+- **Signed and expiring:** the token is signed with a key derived from `SESSION_SECRET` (a different key from sessions, so a share token is never a session and a session is never a share token). It names exactly one visit and expires after at most 30 days (7 by default). Links are created on the server with the **Share** button in a visit (signed-in consultants only, cross-site requests refused); `scripts/share-link.ts` does the same locally where the same secret is set.
+- **Read only:** the page shows that visit and its photos (`/s/<token>`, `/api/share/<token>/photos/<id>`); nothing else is reachable with the token. No API write accepts it, and edits in the shared view stay in the viewer's browser.
+- **Not indexed:** the page and photos carry `noindex`. Every view is logged as a `share_view` security event (`/insights`).
+- **Revoking:** links can't be revoked one by one; rotating `SESSION_SECRET` ends all of them (and signs everyone out).
+
+Checked locally: a valid link shows the visit and its photos without sign-in; a tampered link shows only the 404 page; a share token used as a session cookie gets 401; all other pages and the API still require sign-in.
+
 ### Privacy by design
 
 - Photos are stored without EXIF or GPS data.

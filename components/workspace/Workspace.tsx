@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { groupChecklist, isFillable } from "@/lib/checklist/structure";
 import { toReonicFormat } from "@/lib/export/reonic";
@@ -35,14 +35,20 @@ export function Workspace({
   checklist,
   photoSubjects,
   photoBase,
+  readOnly = false,
+  banner,
 }: {
   visit: Visit;
   checklist: ItemSpec[];
   photoSubjects: Record<string, string>;
   /** URL prefix for stored photos, e.g. /api/visits/<id>/photos; absent for the in-code demo visit */
   photoBase?: string;
+  /** a shared view: photos still load from photoBase, but nothing goes to the server and edits stay in the browser */
+  readOnly?: boolean;
+  /** shown between the header and the workspace, e.g. what a shared view allows */
+  banner?: ReactNode;
 }) {
-  const persisted = !!photoBase;
+  const persisted = !!photoBase && !readOnly;
   const apiBase = `/api/visits/${initialVisit.id}`;
   const blocks = useMemo(() => groupChecklist(checklist), [checklist]);
   const fillable = useMemo(() => checklist.filter(isFillable), [checklist]);
@@ -383,6 +389,23 @@ export function Workspace({
     }
   };
 
+  const shareVisit = async () => {
+    try {
+      const res = await fetch(`${apiBase}/share`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      const out = (await res.json()) as { url?: string; expiresAt?: string; error?: string };
+      if (!res.ok || !out.url) throw new Error(out.error ?? res.statusText);
+      const until = out.expiresAt ? new Date(out.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+      try {
+        await navigator.clipboard.writeText(out.url);
+        showToast(`Read-only link copied${until ? ` · valid until ${until}` : ""}`, 4000);
+      } catch {
+        window.prompt("Read-only link (copy it):", out.url);
+      }
+    } catch (err) {
+      showToast((err as Error).message || "Could not create a share link", 5000);
+    }
+  };
+
   const showSegment = (segmentId: string) => {
     setRightTab("transcript");
     setHighlightSeg(segmentId);
@@ -475,7 +498,9 @@ export function Workspace({
         onRun={persisted ? () => void startRun() : undefined}
         running={!!run?.running}
         liveHref={persisted ? `/visits/${encodeURIComponent(visit.id)}/live` : undefined}
+        onShare={persisted ? () => void shareVisit() : undefined}
       />
+      {banner}
 
       {/* Both views stay mounted so filters, collapsed sections and scroll positions survive switching. */}
       <main
